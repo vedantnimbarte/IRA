@@ -305,10 +305,10 @@ pub async fn stream(
     let tools = (!host.is_empty()).then(|| tool_defs(host, openai));
     let mut said = String::new();
 
-    let mut look_up = memory_lookup(host, user);
+    let mut memory = memory_call(host, user);
 
     for round in 0..MAX_ROUNDS {
-        let r = match look_up.take() {
+        let r = match memory.take() {
             Some(call) => Round::Tool(call, String::new()),
             None => {
                 one_round(
@@ -376,16 +376,44 @@ pub async fn stream(
     Ok(said)
 }
 
-/// The memory search a question about the user starts with, if there is a memory.
+/// The memory call a turn starts with: a search for a question about the user,
+/// a save for "remember that ...". None if there is no memory for it.
 ///
-/// Not left to the model: Qwen2.5 1.5B looked it up for 4 questions in 10, and
-/// made up a home address for another. The result goes in as if it had asked.
-fn memory_lookup(host: &Host, user: &str) -> Option<Call> {
-    if !asks_about_user(user) {
-        return None;
+/// Not left to the model: Qwen2.5 1.5B looked it up for 4 questions in 10, made
+/// up a home address for another, and once said "Understood" without saving.
+/// The result goes in as if it had asked, and a save still needs a spoken yes.
+fn memory_call(host: &Host, user: &str) -> Option<Call> {
+    let (tool, field, text) = match to_remember(user) {
+        Some(fact) => ("__remember", "body", fact),
+        None if asks_about_user(user) => ("__recall", "query", user),
+        None => return None,
+    };
+    // Only a tool that needs nothing else. Any other is for the model to fill in.
+    let tool = host
+        .specs()
+        .into_iter()
+        .find(|s| s.name.ends_with(tool) && s.schema["required"] == json!([field]))?;
+    Some(Call { id: "memory".into(), name: tool.name, args: json!({ field: text }).to_string() })
+}
+
+/// What the user wants kept, in their own words.
+///
+/// "Remember to ..." is a reminder, and "remember when ..." is talk.
+fn to_remember(text: &str) -> Option<&str> {
+    let mut rest = text.trim_start_matches(|c: char| !c.is_alphanumeric());
+    let mut asked = false;
+    while let Some((word, after)) = rest.split_once(char::is_whitespace) {
+        let word = word.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase();
+        match word.as_str() {
+            "please" | "can" | "could" | "you" | "ok" | "okay" if !asked => {}
+            "remember" if !asked => asked = true,
+            "that" if asked => return Some(after.trim()).filter(|a| !a.is_empty()),
+            "to" | "when" | "me" | "how" | "what" if asked => return None,
+            _ => return asked.then(|| rest.trim()),
+        }
+        rest = after.trim_start();
     }
-    let tool = host.specs().into_iter().find(|s| s.name.ends_with("__recall") && !s.mutates)?;
-    Some(Call { id: "memory".into(), name: tool.name, args: json!({ "query": user }).to_string() })
+    None
 }
 
 /// Whether this is a question about the person asking it.
@@ -673,6 +701,22 @@ mod tests {
 
     fn json(s: &str) -> serde_json::Value {
         serde_json::from_str(s).unwrap()
+    }
+
+    #[test]
+    fn what_to_remember_is_kept_in_the_users_words() {
+        for (said, kept) in [
+            ("Remember that my favourite tea is chai.", Some("my favourite tea is chai.")),
+            ("Please remember my sister lives in Pune.", Some("my sister lives in Pune.")),
+            (">> Okay, can you remember that I prefer tea?", Some("I prefer tea?")),
+            ("Remember to buy milk.", None),
+            ("Remember when we met?", None),
+            ("Do you remember my name?", None),
+            ("Remember.", None),
+            ("I can remember that.", None),
+        ] {
+            assert_eq!(to_remember(said), kept, "{said}");
+        }
     }
 
     #[test]
