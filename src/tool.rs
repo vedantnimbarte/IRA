@@ -46,7 +46,9 @@ impl Latency {
     pub fn budget(self) -> Duration {
         match self {
             Latency::Fast => Duration::from_millis(300),
-            Latency::Slow => Duration::from_secs(15),
+            // Kortex needs up to 16 s after a quiet spell, while its database and
+            // search model wake. She can be interrupted while she waits.
+            Latency::Slow => Duration::from_secs(30),
             // ponytail: ten minutes is a guess at the longest coding turn worth
             // waiting for. Raise it if a real Wingman run is ever cut off here.
             Latency::Background => Duration::from_secs(600),

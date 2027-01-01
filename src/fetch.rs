@@ -317,10 +317,11 @@ pub fn detect_backend() -> String {
 
 /// The pack for what `nvidia-smi` printed. Its header reads "CUDA Version: 13.1",
 /// the newest generation the driver runs, and older ones stay compatible.
+/// Newer drivers write "CUDA UMD Version: 13.5" instead.
 fn backend_for(smi: &str) -> &'static str {
-    let major = smi
-        .split("CUDA Version:")
-        .nth(1)
+    let major = ["CUDA Version:", "CUDA UMD Version:"]
+        .iter()
+        .find_map(|label| smi.split(label).nth(1))
         .and_then(|r| r.split_whitespace().next())
         .and_then(|v| v.split('.').next()?.parse::<u32>().ok());
     match major {
@@ -551,6 +552,8 @@ mod tests {
         assert_eq!(backend_for(&smi("11.8")), "cuda11");
         assert_eq!(backend_for(&smi("10.2")), "cpu");
         assert_eq!(backend_for("No devices were found"), "cpu");
+        let newer = "| NVIDIA-SMI 621.40   KMD Version: 621.40   CUDA UMD Version: 13.5     |";
+        assert_eq!(backend_for(newer), "cuda12");
     }
 
     #[test]

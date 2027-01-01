@@ -16,7 +16,10 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"
 tokio-util = "0.7"
 cpal = "0.18"
 rodio = "0.22"
-ort = "=2.0.0-rc.13"
+# The defaults without `copy-dylibs`. It copies DirectML.dll to where cargo used
+# to build, which fails on Windows since cargo moved that folder. IRA runs on
+# the CPU and the DLL is part of Windows, so nothing used the copy.
+ort = { version = "=2.0.0-rc.13", default-features = false, features = ["std", "ndarray", "tracing", "download-binaries", "tls-native", "api-27"] }
 reqwest = { version = "0.13", features = ["json", "stream", "multipart"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -34,7 +37,7 @@ rusqlite = { version = "0.40.2", features = ["bundled"] }
 # the tree through oauth2 and wry, so this adds no crate.
 sha2 = "0.10"
 
-# The orb, an always-on-top overlay. Windows-only on purpose: the event loop
+# The notch, an always-on-top overlay. Windows-only on purpose: the event loop
 # runs on a spawned thread, which is a Windows affordance, and a target-specific
 # dependency also keeps webkit2gtk out of the Linux CI job for a feature that
 # platform does not get. decisions/0013.
@@ -44,18 +47,18 @@ sha2 = "0.10"
 libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
-# The orb, an always-on-top overlay. Windows-only on purpose, and a
+# The notch, an always-on-top overlay. Windows-only on purpose, and a
 # target-specific dependency keeps all of it out of the Linux CI job for a
 # feature that platform does not get. decisions/0013.
 #
-# The orb is drawn, not rendered: a webview window cannot be made transparent,
+# The notch is drawn, not rendered: a webview window cannot be made transparent,
 # and a transparent window is the whole point of an overlay. tiny-skia is a
 # pure-Rust rasteriser with no C dependency and no build step, and between them
 # these two are a far smaller tree than the webview stack they replace -- the
 # window itself is ~120 lines of Win32 rather than a windowing crate.
 tiny-skia = "0.11"
-# Text for the corner widgets, which tiny-skia does not draw. Pure Rust, no
-# build step, and it reads variable fonts -- which is the point: the widgets
+# Text for the notch, which tiny-skia does not draw. Pure Rust, no
+# build step, and it reads variable fonts -- which is the point: the notch
 # are set in Archivo at the website's widths, not at one fixed instance.
 # decisions/0023.
 swash = "0.2"
@@ -72,18 +75,18 @@ windows-sys = { version = "0.61", features = [
     "Win32_System_LibraryLoader",
     # The local UTC offset, for reminders set "at 3pm" and the clock. See remind.rs.
     "Win32_System_Time",
-    # Whether a full-screen app or presentation has the screen, so the orb and
-    # the widgets can get out of its way. See hud.rs.
+    # Whether a full-screen app or presentation has the screen, so the notch
+    # can get out of its way. See notch.rs.
     "Win32_UI_Shell",
     "Win32_UI_HiDpi",
     "Win32_UI_Controls",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging",
 ] }
-# The settings window, and only that. The orb cannot be a webview because a
+# The settings window, and only that. The notch cannot be a webview because a
 # webview window cannot be transparent (decisions/0013); a settings window has
 # no such requirement, and hand-drawing text fields is building a GUI toolkit.
-# No windowing crate with it: wry attaches to any `HasWindowHandle`, and the orb
+# No windowing crate with it: wry attaches to any `HasWindowHandle`, and the notch
 # thread already owns a Win32 window and message loop to hang one on.
 wry = "0.55"
 raw-window-handle = "0.6"

@@ -181,6 +181,9 @@ fn tool_exchange(call: &Call, result: &str, openai: bool) -> (Value, Value) {
         (
             json!({
                 "role": "assistant",
+                // Optional to OpenAI, but some local servers refuse the whole
+                // request without it, and the turn ends in silence.
+                "content": null,
                 "tool_calls": [{
                     "id": call.id,
                     "type": "function",
@@ -302,12 +305,19 @@ pub async fn stream(
     let tools = (!host.is_empty()).then(|| tool_defs(host, openai));
     let mut said = String::new();
 
+    let mut memory = memory_call(host, user);
+
     for round in 0..MAX_ROUNDS {
-        let r = one_round(
-            client, &url, openai, &system, &messages, tools.as_ref(), &out, &cancel, timings,
-            round == 0,
-        )
-        .await?;
+        let r = match memory.take() {
+            Some(call) => Round::Tool(call, String::new()),
+            None => {
+                one_round(
+                    client, &url, openai, &system, &messages, tools.as_ref(), &out, &cancel,
+                    timings, round == 0,
+                )
+                .await?
+            }
+        };
 
         let (call, before) = match r {
             Round::Text(text) => {
@@ -364,6 +374,69 @@ pub async fn stream(
 
     tracing::warn!(MAX_ROUNDS, "tool rounds exhausted");
     Ok(said)
+}
+
+/// The memory call a turn starts with: a search for a question about the user,
+/// a save for "remember that ...". None if there is no memory for it.
+///
+/// Not left to the model: Qwen2.5 1.5B looked it up for 4 questions in 10, made
+/// up a home address for another, and once said "Understood" without saving.
+/// The result goes in as if it had asked, and a save still needs a spoken yes.
+fn memory_call(host: &Host, user: &str) -> Option<Call> {
+    let (tool, field, text) = match to_remember(user) {
+        Some(fact) => ("__remember", "body", fact),
+        None if asks_about_user(user) => ("__recall", "query", user),
+        None => return None,
+    };
+    // Only a tool that needs nothing else. Any other is for the model to fill in.
+    let tool = host
+        .specs()
+        .into_iter()
+        .find(|s| s.name.ends_with(tool) && s.schema["required"] == json!([field]))?;
+    Some(Call { id: "memory".into(), name: tool.name, args: json!({ field: text }).to_string() })
+}
+
+/// What the user wants kept, in their own words.
+///
+/// "Remember to ..." is a reminder, and "remember when ..." is talk.
+fn to_remember(text: &str) -> Option<&str> {
+    let mut rest = text.trim_start_matches(|c: char| !c.is_alphanumeric());
+    let mut asked = false;
+    while let Some((word, after)) = rest.split_once(char::is_whitespace) {
+        let word = word.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase();
+        match word.as_str() {
+            "please" | "can" | "could" | "you" | "ok" | "okay" if !asked => {}
+            "remember" if !asked => asked = true,
+            "that" if asked => return Some(after.trim()).filter(|a| !a.is_empty()),
+            "to" | "when" | "me" | "how" | "what" if asked => return None,
+            _ => return asked.then(|| rest.trim()),
+        }
+        rest = after.trim_start();
+    }
+    None
+}
+
+/// Whether this is a question about the person asking it.
+///
+/// ponytail: English word lists. A wrong yes costs a few seconds, a wrong no
+/// leaves it to the model as before. Add words when a real question is missed.
+fn asks_about_user(text: &str) -> bool {
+    const ASKS: &[&str] = &[
+        "what", "whats", "when", "whens", "where", "wheres", "who", "whos", "which", "why", "how",
+        "do", "did", "does", "am", "is", "are", "have", "has",
+    ];
+    const USER: &[&str] = &["i", "im", "ive", "me", "my", "mine", "we", "our"];
+    // These have tools of their own, and memory would answer in their place.
+    const ELSEWHERE: &[&str] =
+        &["reminder", "reminders", "timer", "timers", "clipboard", "copy", "copied", "running"];
+
+    let text = text.to_lowercase().replace(['\'', '\u{2019}'], "");
+    let words: Vec<&str> =
+        text.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
+    text.trim_end().ends_with('?')
+        && words.first().is_some_and(|w| ASKS.contains(w))
+        && words.iter().any(|w| USER.contains(w))
+        && !words.iter().any(|w| ELSEWHERE.contains(w))
 }
 
 /// The outcome of one request: either the model answered, or it wants a tool.
@@ -628,6 +701,49 @@ mod tests {
 
     fn json(s: &str) -> serde_json::Value {
         serde_json::from_str(s).unwrap()
+    }
+
+    #[test]
+    fn what_to_remember_is_kept_in_the_users_words() {
+        for (said, kept) in [
+            ("Remember that my favourite tea is chai.", Some("my favourite tea is chai.")),
+            ("Please remember my sister lives in Pune.", Some("my sister lives in Pune.")),
+            (">> Okay, can you remember that I prefer tea?", Some("I prefer tea?")),
+            ("Remember to buy milk.", None),
+            ("Remember when we met?", None),
+            ("Do you remember my name?", None),
+            ("Remember.", None),
+            ("I can remember that.", None),
+        ] {
+            assert_eq!(to_remember(said), kept, "{said}");
+        }
+    }
+
+    #[test]
+    fn only_questions_about_the_user_go_to_memory_first() {
+        for yes in ["What is my favourite tea?", "When did I connect you to Kortex?", "Where's my car?"] {
+            assert!(asks_about_user(yes), "{yes}");
+        }
+        for no in [
+            "What is the capital of Japan?",
+            "How are you today?",
+            "Remember that my favourite tea is masala chai.",
+            "Open my browser.",
+            "Can you open my browser?",
+            "What reminders do I have?",
+            "What did I copy?",
+        ] {
+            assert!(!asks_about_user(no), "{no}");
+        }
+    }
+
+    /// dlm answers 400 to an assistant message with no `content` key, so a tool
+    /// ran and its result was never spoken.
+    #[test]
+    fn a_tool_call_message_always_has_content() {
+        let call = Call { id: "1".into(), name: "recall".into(), args: "{}".into() };
+        let (assistant, _) = tool_exchange(&call, "found", true);
+        assert!(assistant.as_object().unwrap().contains_key("content"));
     }
 
     /// Real frame shapes from both wire formats. The two disagree about where

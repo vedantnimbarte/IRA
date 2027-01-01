@@ -5,8 +5,9 @@
 //! MSI can point a shortcut at an `.ico`, and that still leaves a generic gear
 //! everywhere the shortcut is not.
 //!
-//! `assets/ira.ico` is rendered from the orb by an ignored test in `orb.rs`, so
-//! the icon and the thing on screen cannot drift apart.
+//! `assets/ira.ico` and `assets/ira.png` are the website's orb. They were
+//! rendered by `src/orb.rs`, which the notch replaced (decisions/0025); it is
+//! in the history if they ever need drawing again.
 
 fn main() {
     // The host, which is what decides whether there is a resource compiler on

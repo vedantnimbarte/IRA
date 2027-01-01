@@ -26,7 +26,7 @@ or build her from source below.
 | | | |
 |---|---|---|
 | **Windows** | `ira-<version>-x64.msi` | Installs for you only — no administrator rights, no UAC prompt. She lands in the Start menu, and `ira` works in any terminal. |
-| **Linux** | `ira_<version>_amd64.deb` | `sudo apt install ./ira_*.deb`. No orb and no settings window here: `ira set` configures her, and the screen is at `http://127.0.0.1:8180`. |
+| **Linux** | `ira_<version>_amd64.deb` | `sudo apt install ./ira_*.deb`. No notch and no settings window here: `ira set` configures her, and the screen is at `http://127.0.0.1:8180`. |
 | **macOS** | `ira-<version>-aarch64.dmg` | ⚠️ **Unverified.** It compiles, and that is the whole of what is known about it. See [what has not been verified](#what-has-not-been-verified). |
 
 **Nothing is signed.** Windows will say "Windows protected your PC" — choose
@@ -153,8 +153,8 @@ around: [decisions/0001](docs/decisions/0001-audio-path-stays-in-one-process.md)
 | `mcp.rs` | MCP servers adapted to that trait |
 | `wingman.rs` | Wingman's own HTTP API adapted to that trait |
 | `ui.rs` | The screen and its event stream |
-| `orb.rs` | The overlay: the website's orb, drawn on a layered window, same stream |
-| `hud.rs` | The corner widget: what she is doing, top left, during a turn |
+| `notch.rs` | The notch: what she is doing, on the edge of the screen, same stream |
+| `window.rs` | The settings window |
 | `main.rs` | The state machine |
 | `skills.rs` | `skills/*.md`: user-written instructions, loaded on demand |
 | `cli.rs` · `oauth.rs` | The window from a terminal; signing in to a hosted server |
@@ -167,7 +167,7 @@ around: [decisions/0001](docs/decisions/0001-audio-path-stays-in-one-process.md)
 A tool is a Rust `impl Tool` or an MCP server you add in the settings window.
 The registry cannot tell them apart and neither can the model.
 
-Open the gear on the orb, or <http://127.0.0.1:8180/settings>, and add a server:
+Press Settings in the notch, or <http://127.0.0.1:8180/settings>, and add a server:
 a program on this machine, or a URL. It connects when you save — no restart —
 and its tools appear under it, each with a switch for whether IRA may use it and
 a line saying what she will do before she does.
@@ -233,7 +233,7 @@ curl -X POST http://127.0.0.1:8180/say -H 'Content-Type: application/json' -d '{
 A pip sounds immediately and the words wait until she next has the floor — the
 same path a finished background job takes, so a deploy that lands mid-sentence
 never interrupts you. `GET /state` is a poll for what she is doing; `GET /events`
-is the live stream and is what the screen and the orb both read.
+is the live stream and is what the screen and the notch both read.
 
 Both are guarded like the talk button: a browser claiming to be elsewhere is
 refused, a client that says nothing — curl, a CI job — is not. Neither can run
@@ -311,6 +311,11 @@ tool calls and their results, replies in full, and every turn's timings. It is
 a browser tab rather than a window, which is a deliberate trade
 ([decisions/0009](docs/decisions/0009-the-screen-is-a-served-page.md)).
 
+Her orb is on the left, larger, with what she is doing, the talk button, and
+where the last answer's time went. The conversation is beside it, a question at
+a time. A tool is one line; open it for exactly what was sent and what came
+back. One that failed says why without being opened.
+
 `POST /talk` takes the floor, or interrupts if IRA is speaking. There is a button
 on the page; binding it to a real hotkey is your OS's job, not IRA's:
 
@@ -325,31 +330,39 @@ that send no `Origin` or `Sec-Fetch-Site`, curl included, are unaffected.
 IRA only tells the model it has a screen while a page is actually open.
 `IRA_UI=off` disables it.
 
-### The orb
+### The notch
 
 A tab does not tell you IRA is running while you are working in something else.
-So there is also a small always-on-top orb in the bottom-left corner, over
-whatever you are doing — the same one as on the website, a dark core with a lit
-rim inside a dial. With more than one monitor it is on the one your pointer is
-on: half a second after the pointer settles on another screen, the orb fades
-out and back in at that screen's corner, and the corner widget goes with it.
+So there is also a notch: a black shape on the edge of the screen, over whatever
+you are doing. Idle, it is a thin lip with a small light on it. When she wakes
+it grows and says what she is doing, and it shrinks eight seconds after she is
+done.
 
-| | |
+| It says | |
 |---|---|
-| cyan, dim and barely moving | idle — running, waiting for the wake word |
-| a ring flashes out, a short arc chases round the dial | listening |
-| the surface churns, the arc lengthens | thinking |
-| bright and rippling, an arc fills round the dial | speaking — interrupt her |
-| the arc stops where she did and turns amber | you interrupted her |
-| amber, almost still | asking whether to do something |
-| grey, nothing moving | IRA is not running, or has stopped |
+| Listening | she heard the wake word, or you clicked |
+| Thinking | your question, and the tool she is using |
+| Speaking | her answer, and how much of it you have heard |
+| Asking you | her yes-or-no question, in amber |
+| Sorry | what went wrong, in red |
 
-Click it to take the floor, click again to interrupt: it is the talk control,
-which is otherwise a button on a page you would have to go and find. The window
-hit-tests by alpha, so a click that misses the orb goes to whatever is behind it
-rather than to IRA.
+Click it to take the floor, click again to interrupt. Rest the pointer on it to
+open it: the last answer, the model, where hearing happens, her voice, how many
+servers are live, and **Settings**. Only the black shape takes clicks.
 
-Hover it and a gear appears; pressing that opens a settings window.
+Drag it along the top, left or right edge and it stays there, after a restart
+too. It does not go on the bottom, which is the taskbar's. With more than one
+monitor it is on the one your pointer is on.
+
+It steps out of the way while a full-screen app, a game or a presentation has
+the screen. Screen sharing cannot be detected, so if what she says should stay
+private, hide **Words in the notch** in Settings first, or run
+`ira set IRA_WIDGETS off`. It then says only what she is doing.
+
+It does **not** count as a screen: IRA never tells you she has put something on
+it. `IRA_NOTCH=off` disables it. Windows only for now, and every way it can fail
+is a missing notch and never a broken IRA
+([decisions/0025](docs/decisions/0025-one-notch-instead-of-an-orb-and-a-panel.md)).
 
 ### Settings
 
@@ -377,59 +390,11 @@ whether one is stored, not what it is, so it cannot show you a key you have
 forgotten and neither can anything else that can reach the port. Saving is
 guarded the way `POST /talk` is. Only those six fields can be written.
 
-It is a webview, having just established that one cannot be transparent: the orb
-stays drawn because the orb needs alpha, and a form does not
+It is a webview. The notch cannot be one, because a webview window cannot be
+transparent on Windows 11, and a form has no need to be
 ([decisions/0014](docs/decisions/0014-settings-are-editable-while-she-runs.md)).
 The same page is at <http://127.0.0.1:8180/settings> in a tab, which is how to
 look at it if the window will not open.
-
-The website's orb, drawn: a dark core with a cyan rim that heaves and ripples,
-a shell of dust, two tilted rings, and a dial around it with no text on it.
-State is carried by how the surface moves and by two arcs on the dial — one
-chasing round while she works, one filling with how much of her reply she has
-said. That is the audio she has played over the audio made so far: the reply
-streams, so its full length is not known until she has finished it, and the
-arc can step back a little when a sentence lands faster than she speaks it
-([decisions/0022](docs/decisions/0022-the-orb-is-the-websites.md)).
-
-The orb and the corner widget are drawn at the display's own resolution and
-redrawn when its scale changes, and both step out of the way while a
-full-screen app, a game or a presentation has the screen. Screen sharing cannot
-be detected — a meeting app does not tell anyone it is sharing — so hide the
-widget before sharing if what she said should stay private.
-
-It reads the same events the page reads, straight off the broadcast. It is
-**drawn** rather than rendered: a webview window cannot be made transparent on
-Windows 11, and five ways of asking were measured before giving up on it, so the
-orb is a rasterised bitmap pushed to a layered window. That is also why it has
-no HTML and needs no WebView2 —
-[decisions/0013](docs/decisions/0013-the-orb-is-an-overlay-on-the-same-stream.md).
-
-The orb deliberately does **not** count as a screen: it shows a colour, not a
-transcript, and IRA must not claim to have put anything on it. `IRA_ORB=off`
-disables it. Windows only for now, and every way it can fail — no display, a
-window that will not open, a bitmap that will not allocate — is a missing light
-and never a broken IRA.
-
-### The corner widget
-
-A panel at the top left, in the website's dark-glass style with its corner
-brackets, says in words what the orb says as a light: her state; what she last
-heard and said, or the question she is asking you; the last turn's time split
-into hearing, thinking and her voice, marked if you cut in; the last tool she
-used and whether it worked; and the model, where hearing happens, her voice,
-and how many MCP servers are live.
-
-It opens when she wakes and closes eight seconds after she is idle again, so
-the corner is yours the rest of the time
-([decisions/0024](docs/decisions/0024-the-corner-shows-only-during-a-turn.md)).
-Clicks go straight through it to the window underneath. It reads the same
-events as the orb and, like it, does not count as a screen: IRA never tells you
-she has put something on it. Hide it under **On screen** in the settings
-window, or with `ira set IRA_WIDGETS off`. It is drawn the same way as the
-orb, with Archivo set by a small text library, since a webview cannot be
-transparent
-([decisions/0023](docs/decisions/0023-the-corners-show-what-she-is-doing.md)).
 
 ## Swapping the brain
 
@@ -568,13 +533,11 @@ ones that survive a code review:
 - A page in another tab pressing talk. `POST /talk` opens the microphone, and
   loopback does not stop a cross-origin post from any site you have open.
 - Markdown reaching Piper, so a stray `**` is read out as "asterisk asterisk".
-- A state the orb has no colour for. It keeps the last one it knew and says
-  nothing, so the light is simply wrong from then on.
-- The orb losing its transparency and becoming a square on top of your work.
-  `the_corners_are_clear_in_every_state` rasterises a frame and reads the alpha
-  back, which is the whole claim without needing a window.
-- The orb going dark. A glow stuck at zero or an accent that eases to grey
-  still paints a perfectly convincing disc.
+- The notch covering what is beside it, or hanging clear of its edge.
+  `it_is_drawn_against_its_edge_and_clear_elsewhere` rasterises a frame on
+  each edge and reads the alpha back, without needing a window.
+- The conversation showing in the notch after you hid its words. Every state is
+  tried, with the pointer on it and off it.
 - A setting still being read from the environment after the environment stopped
   being a place IRA reads from, or a cleared one that does not stay cleared.
 

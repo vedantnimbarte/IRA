@@ -188,7 +188,7 @@ IRA. An absolute path in any of the variables below still wins over all of it.
 | `IRA_CONFIG` | `ira.toml` | Imported into the database once, on the first start, then never read |
 | `IRA_SKILLS` | `skills` | Directory of `*.md` skills. Missing is normal — IRA runs without any |
 | `IRA_UI` | `8180` | Screen port. `off` disables it entirely |
-| `IRA_ORB` | *unset* | `off` disables the overlay. Windows only ([0013](decisions/0013-the-orb-is-an-overlay-on-the-same-stream.md)) |
+| `IRA_NOTCH` | *unset* | `off` disables the notch. Windows only ([0025](decisions/0025-one-notch-instead-of-an-orb-and-a-panel.md)) |
 | `IRA_TRANSCRIPT` | `transcript.jsonl` | Where the conversation is recorded. `off` disables it |
 | `IRA_AUDIT` | *unset* | `off` stops recording the activity log (tools, questions, settings changes) in `ira.local.db`. What is already recorded stays readable |
 | `IRA_PTT` | *unset* | Set to disarm voice barge-in. Interrupting becomes the talk control, which is what makes speakers usable without echo cancellation |
@@ -221,7 +221,7 @@ echoed the step that set it ([0014](decisions/0014-settings-are-editable-while-s
 | `IRA_LLM_MODEL` | `ira.local.db` | `claude-sonnet-5` | Required with `IRA_LLM_URL` — gateways name models differently |
 | `IRA_TTS_ENGINE` | `ira.local.db` | `kokoro` | `kokoro` → the natural voice, with Piper saying anything it cannot; `piper` → Piper only ([0021](decisions/0021-kokoro-is-the-voice.md)) |
 | `IRA_KOKORO_VOICE` | `ira.local.db` | `af_heart` | One of `af_heart` `af_bella` `af_nicole` `af_sarah` `am_michael` `am_fenrir` `bf_emma` `bm_george`. Heard from the next sentence |
-| `IRA_WIDGETS` | `ira.local.db` | *unset* (shown) | `off` hides the corner widget at once; anything else shows it during a turn ([0024](decisions/0024-the-corner-shows-only-during-a-turn.md)) |
+| `IRA_WIDGETS` | `ira.local.db` | *unset* (shown) | `off` keeps the conversation out of the notch at once; anything else shows it during a turn ([0025](decisions/0025-one-notch-instead-of-an-orb-and-a-panel.md)) |
 
 The keyring is the platform's own: Windows Credential Manager, macOS Keychain,
 or the freedesktop Secret Service. `ira.local.db` is SQLite beside IRA, holding
