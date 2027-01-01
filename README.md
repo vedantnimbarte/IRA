@@ -468,7 +468,7 @@ Everything worth tuning is a `const` at the top of `main.rs`.
 | `BARGE_IN_GRACE_MS` | 300 | Measured from her first sound, not from the start of the turn. |
 | `FOLLOW_UP_MS` | 2000 | How long the floor stays open with no wake word. |
 | `CONFIRM_TIMEOUT_MS` | 6000 | Silence in answer to a confirmation. Silence is not consent. |
-| wake threshold | 0.5 | Too low: fires on the TV. Too high: you repeat yourself. |
+| `WAKE_THRESHOLD` | 0.15 | Too low: fires on the TV. Too high: you repeat yourself. |
 
 Every environment variable is listed in
 [SPEC.md](docs/SPEC.md#environment-variables), and the six provider settings —

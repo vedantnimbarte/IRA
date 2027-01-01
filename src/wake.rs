@@ -35,6 +35,8 @@ pub struct WakeWord {
     threshold: f32,
     /// Chunks to ignore after a trigger, so one utterance fires once.
     refractory: u32,
+    /// The best score so far of a word still being said.
+    peak: f32,
 }
 
 impl WakeWord {
@@ -52,6 +54,7 @@ impl WakeWord {
             pending: Vec::new(),
             threshold,
             refractory: 0,
+            peak: 0.0,
         })
     }
 
@@ -124,11 +127,23 @@ impl WakeWord {
             .run(ort::inputs![Tensor::from_array(([1_usize, CLS_WINDOW, dim], embs))?])?;
         let (_, score) = out[0].try_extract_tensor::<f32>()?;
         let score = score[0];
-        if score > self.threshold {
+        // Waits for the score to stop rising. Firing at the first chunk over the
+        // threshold is half way through "Jarvis", and the rest was heard as
+        // "Service." and answered.
+        if score > self.threshold && score > self.peak + 0.02 {
+            self.peak = score;
+            return Ok(None);
+        }
+        if self.peak > 0.0 {
+            let score = std::mem::take(&mut self.peak);
             // ~1.3 s of silence before we will listen for the word again.
             self.refractory = 16;
             self.embs.clear();
             return Ok(Some(score));
+        }
+        // What the threshold is tuned from: a missed wake word leaves no other trace.
+        if score > 0.05 {
+            tracing::info!(score, "almost the wake word");
         }
         Ok(None)
     }

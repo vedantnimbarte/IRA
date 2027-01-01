@@ -302,10 +302,10 @@ pub async fn stream(
     }
     messages.push(json!({"role": "user", "content": user}));
 
-    let tools = (!host.is_empty()).then(|| tool_defs(host, openai));
+    let mut tools = (!host.is_empty()).then(|| tool_defs(host, openai));
     let mut said = String::new();
 
-    let mut memory = memory_call(host, user);
+    let mut memory = memory_call(host, history, user);
 
     for round in 0..MAX_ROUNDS {
         let r = match memory.take() {
@@ -354,6 +354,19 @@ pub async fn stream(
         }
 
         let result = match outcome {
+            Ok(ToolOutcome::Answer(s)) if call.id == LOOKED_UP => {
+                // As part of the question, with no tools and no conversation
+                // before it. As a tool's result, Qwen2.5 1.5B had the answer in
+                // front of it and said "I do not know that yet" for 6 questions
+                // in 10. With the conversation it repeated its last answer: 8 of
+                // 16 right, and 16 of 16 without.
+                messages.truncate(usize::from(openai));
+                messages.push(
+                    json!({ "role": "user", "content": format!("{s}\n\nQuestion: {user}") }),
+                );
+                tools = None;
+                continue;
+            }
             Ok(ToolOutcome::Answer(s)) => s,
             Ok(ToolOutcome::Silent) => "Done.".into(),
             Ok(ToolOutcome::Started(id)) => {
@@ -376,16 +389,21 @@ pub async fn stream(
     Ok(said)
 }
 
+/// The id of a memory search IRA started herself, so its result is told apart.
+const LOOKED_UP: &str = "looked_up";
+
 /// The memory call a turn starts with: a search for a question about the user,
 /// a save for "remember that ...". None if there is no memory for it.
 ///
 /// Not left to the model: Qwen2.5 1.5B looked it up for 4 questions in 10, made
 /// up a home address for another, and once said "Understood" without saving.
-/// The result goes in as if it had asked, and a save still needs a spoken yes.
-fn memory_call(host: &Host, user: &str) -> Option<Call> {
-    let (tool, field, text) = match to_remember(user) {
-        Some(fact) => ("__remember", "body", fact),
-        None if asks_about_user(user) => ("__recall", "query", user),
+/// A save still needs a spoken yes.
+fn memory_call(host: &Host, history: &[(String, String)], user: &str) -> Option<Call> {
+    // "Remember this." is about the sentence before it.
+    let just_said = history.last().map(|(said, _)| said.as_str());
+    let (id, tool, field, text) = match to_remember(user, just_said) {
+        Some(fact) => ("remember", "__remember", "body", fact),
+        None if asks_about_user(user) => (LOOKED_UP, "__recall", "query", user),
         None => return None,
     };
     // Only a tool that needs nothing else. Any other is for the model to fill in.
@@ -393,13 +411,18 @@ fn memory_call(host: &Host, user: &str) -> Option<Call> {
         .specs()
         .into_iter()
         .find(|s| s.name.ends_with(tool) && s.schema["required"] == json!([field]))?;
-    Some(Call { id: "memory".into(), name: tool.name, args: json!({ field: text }).to_string() })
+    Some(Call { id: id.into(), name: tool.name, args: json!({ field: text }).to_string() })
 }
 
 /// What the user wants kept, in their own words.
 ///
 /// "Remember to ..." is a reminder, and "remember when ..." is talk.
-fn to_remember(text: &str) -> Option<&str> {
+fn to_remember<'a>(text: &'a str, just_said: Option<&'a str>) -> Option<&'a str> {
+    let bare = text.to_lowercase().replace("please", "");
+    let bare = bare.trim_matches(|c: char| !c.is_alphanumeric());
+    if matches!(bare, "remember this" | "remember that" | "remember it") {
+        return just_said;
+    }
     let mut rest = text.trim_start_matches(|c: char| !c.is_alphanumeric());
     let mut asked = false;
     while let Some((word, after)) = rest.split_once(char::is_whitespace) {
@@ -433,8 +456,10 @@ fn asks_about_user(text: &str) -> bool {
     let text = text.to_lowercase().replace(['\'', '\u{2019}'], "");
     let words: Vec<&str> =
         text.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
+    // "No, so what's my favourite tea?"
+    let first = words.iter().find(|w| !["no", "yes", "so", "and", "but", "ok", "okay", "well", "then"].contains(w));
     text.trim_end().ends_with('?')
-        && words.first().is_some_and(|w| ASKS.contains(w))
+        && first.is_some_and(|w| ASKS.contains(w))
         && words.iter().any(|w| USER.contains(w))
         && !words.iter().any(|w| ELSEWHERE.contains(w))
 }
@@ -715,13 +740,17 @@ mod tests {
             ("Remember.", None),
             ("I can remember that.", None),
         ] {
-            assert_eq!(to_remember(said), kept, "{said}");
+            assert_eq!(to_remember(said, None), kept, "{said}");
+        }
+        for said in ["Remember this.", "Please remember that.", "Remember it, please."] {
+            assert_eq!(to_remember(said, Some("I like coffee.")), Some("I like coffee."), "{said}");
+            assert_eq!(to_remember(said, None), None, "{said}");
         }
     }
 
     #[test]
     fn only_questions_about_the_user_go_to_memory_first() {
-        for yes in ["What is my favourite tea?", "When did I connect you to Kortex?", "Where's my car?"] {
+        for yes in ["What is my favourite tea?", "When did I connect you to Kortex?", "No, so where's my car?"] {
             assert!(asks_about_user(yes), "{yes}");
         }
         for no in [
