@@ -1,6 +1,6 @@
 # 0013 — The orb is an overlay on the same event stream
 
-**Status:** accepted — what it looks like amended by [0022](0022-the-orb-is-the-websites.md)
+**Status:** accepted — what it looks like amended by [0022](0022-the-orb-is-the-websites.md), then replaced by [0025](0025-one-notch-instead-of-an-orb-and-a-panel.md)
 **Date:** 2026-09-10
 
 ## Context

@@ -26,7 +26,7 @@ mod kokoro;
 #[cfg(windows)]
 mod launch;
 #[cfg(windows)]
-mod hud;
+mod notch;
 mod llm;
 mod mcp;
 mod metrics;
@@ -36,7 +36,7 @@ mod remind;
 mod settings;
 mod skills;
 #[cfg(windows)]
-mod orb;
+mod window;
 mod stt;
 #[cfg(windows)]
 mod system;
@@ -269,7 +269,7 @@ fn go(state: &mut State, next: State, ui: &ui::Ui) {
     *state = next;
 }
 
-/// How much of the reply in progress has been heard, for the orb's arc.
+/// How much of the reply in progress has been heard, for the notch's bar.
 ///
 /// The reply streams, so its length is not known until she has finished
 /// making it. What is known, a frame at a time, is how much audio both engines
@@ -289,7 +289,7 @@ struct Said {
 
 impl Said {
     /// One audio frame. An event when there is something to say: at once when
-    /// a reply opens, so the orb starts from nothing, and then every fourth
+    /// a reply opens, so the notch starts from nothing, and then every fourth
     /// frame -- about eight a second -- while it is moving.
     fn frame(&mut self, speaking: bool, idle: bool, voiced: u64, frame_ms: u64) -> Option<ui::Event> {
         let event = |(played_ms, voiced_ms)| ui::Event::Said { played_ms, voiced_ms };
@@ -323,9 +323,9 @@ impl Said {
     }
 }
 
-/// The name the screen and the orb know a state by. Split out of `go` so a
+/// The name the screen and the notch know a state by. Split out of `go` so a
 /// test can walk every variant: an unstyled state is a silent failure out at
-/// the orb, which keeps whatever colour it had and reports nothing.
+/// the notch, which then stays shut and reports nothing.
 fn state_name(state: &State) -> &'static str {
     match state {
         State::Idle => "idle",
@@ -540,17 +540,13 @@ async fn run(hide_console: bool) -> Result<()> {
     let (ui, mut talk_rx) = ui::Ui::start().await;
     // Subscribed before anything can be said, so the first turn is recorded.
     audit::start(&ui);
-    // The overlay: the same events, drawn as one light, over whatever you are
-    // doing. It reads the broadcast directly rather than the served page.
+    // The notch: the same events, over whatever you are doing. It reads the
+    // broadcast directly rather than the served page.
     #[cfg(windows)]
-    orb::spawn(&ui);
-    // The corner widget: the same events again, in words this time, while she
-    // is in a turn. Hidden from the settings window.
-    #[cfg(windows)]
-    hud::spawn(&ui);
+    notch::spawn(&ui);
 
     // Everything that could refuse to start has started: the models loaded,
-    // piper is running, the microphone is open and the orb is on screen. Only
+    // piper is running, the microphone is open and the notch is on screen. Only
     // now is the console safe to close -- before this, it is where a person
     // finds out why a shortcut they double-clicked did nothing at all.
     #[cfg(windows)]
@@ -661,9 +657,9 @@ async fn run(hide_console: bool) -> Result<()> {
     // control reuses the state machine rather than duplicating it.
     let mut talk = false;
     let mut ducked = false;
-    // Last reported state of the speaker, so the orb hears about changes only.
+    // Last reported state of the speaker, so the notch hears about changes only.
     let mut was_speaking = false;
-    // How much of the reply in progress has been heard, for the orb's arc. A
+    // How much of the reply in progress has been heard, for the notch's bar. A
     // reply opens when she starts making sound and closes when she is idle --
     // not at every gap between two sentences. Played time is counted a frame
     // at a time, since playback runs in real time; voiced time is everything
@@ -720,7 +716,7 @@ async fn run(hide_console: bool) -> Result<()> {
                 // Whether sound is actually coming out, checked once a frame
                 // and reported only when it changes. `Holding` deliberately
                 // does not distinguish thinking from speaking -- barge-in has
-                // to be armed across both -- so the orb cannot learn it from
+                // to be armed across both -- so the notch cannot learn it from
                 // the state. It rides alongside, and costs one bool compare
                 // per 32 ms frame.
                 let is_speaking = tts.speaking();

@@ -18,7 +18,7 @@
 //! saved now is used by the next sentence with nothing restarted.
 //!
 //! **The environment is never written to either.** `std::env::set_var` races
-//! with the `getenv` happening on the audio, model and orb threads -- it is
+//! with the `getenv` happening on the audio, model and notch threads -- it is
 //! `unsafe` in Rust 2024 for exactly that reason.
 //!
 //! **Secrets are not in the database.** A key is never read back out to the
@@ -152,12 +152,12 @@ pub const FIELDS: &[Field] = &[
     },
     Field {
         name: "IRA_WIDGETS",
-        label: "Corner widget",
+        label: "Words in the notch",
         group: SCREEN,
-        about: "What she heard, said and did, at the top left while she is talking. Clicks go straight through it.",
+        about: "What you asked and what she answers. Hidden, the notch says only what she is doing.",
         empty: "",
         secret: false,
-        // Read by `hud.rs` on every frame, so hiding them takes effect at once.
+        // Read by `notch.rs` on every frame, so hiding them takes effect at once.
         choices: &[("", "Shown"), ("off", "Hidden")],
     },
 ];
@@ -177,7 +177,7 @@ pub const GROUPS: &[Group] = &[
     Group {
         id: ANSWERING,
         title: "Answering",
-        about: "The one stage that still needs the network.",
+        about: "Works out what to say. This can be a model on this machine too.",
     },
     Group {
         id: SPEAKING,
@@ -187,7 +187,7 @@ pub const GROUPS: &[Group] = &[
     Group {
         id: SCREEN,
         title: "On screen",
-        about: "Beside the orb, over whatever you are doing.",
+        about: "The notch at the edge of the screen. Drag it along the top or either side.",
     },
 ];
 

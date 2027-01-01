@@ -5,7 +5,7 @@
 
 # The rendered icons. `text=auto` guesses, and a guess of "text" on a PNG or an
 # ICO rewrites line endings inside the image and corrupts it. Rendered by the
-# ignored `render_the_icon` test in src/orb.rs.
+# test in src/orb.rs, since removed (docs/decisions/0025).
 *.ico binary
 *.png binary
 *.icns binary

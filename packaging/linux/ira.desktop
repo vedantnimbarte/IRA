@@ -5,7 +5,7 @@ Comment=A voice assistant
 Exec=ira
 Icon=ira
 Categories=Utility;AudioVideo;
-# She has no window of her own on Linux. The orb and the settings window are
+# She has no window of her own on Linux. The notch and the settings window are
 # Windows-only (decisions/0013), so what a launcher starts here is a program
 # that listens, talks, and serves its screen at http://127.0.0.1:8180.
 #

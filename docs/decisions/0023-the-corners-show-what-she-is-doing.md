@@ -1,6 +1,6 @@
 # 0023 — The corners show what she is doing, in words
 
-**Status:** accepted; narrowed by [0024](0024-the-corner-shows-only-during-a-turn.md) — the top-right panel is gone, and the top-left one shows only during a turn
+**Status:** superseded by [0025](0025-one-notch-instead-of-an-orb-and-a-panel.md); before that, narrowed by [0024](0024-the-corner-shows-only-during-a-turn.md) — the top-right panel is gone, and the top-left one shows only during a turn
 **Date:** 2026-11-10
 
 ## Context
