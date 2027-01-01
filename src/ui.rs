@@ -1430,10 +1430,10 @@ const SETTINGS: &str = r##"<!doctype html>
   .nav-item.on .nav-count { color:var(--accent); }
 
   /* --- the pane ------------------------------------------------------- */
-  #main { overflow:auto; padding:56px 64px 80px; }
+  #main { overflow:auto; padding:48px 48px 80px; }
   .pane { max-width:880px; }
   .detail { max-width:600px; }
-  .pane-head { display:flex; align-items:flex-start; gap:24px; margin:0 0 44px; }
+  .pane-head { display:flex; align-items:flex-start; gap:24px; margin:0 0 34px; }
   .pane-title { flex:1; min-width:0; }
   h1 {
     font:300 32px/1.1 var(--sans); font-stretch:125%; letter-spacing:-.025em;
@@ -1455,16 +1455,45 @@ const SETTINGS: &str = r##"<!doctype html>
   }
   .block-about { margin:6px 0 0; color:var(--muted); font-size:13px; max-width:56ch; }
 
+  /* --- where a turn goes ---------------------------------------------- */
+  /* Her three stages in the order they happen, on the website's time axis:
+     what each one runs on, and whether it leaves this machine. */
+  .path {
+    position:relative; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px;
+    margin:0 0 40px;
+  }
+  .path::before { content:""; position:absolute; left:4px; right:0; top:4px; height:1px; background:var(--edge); }
+  button.stage {
+    position:relative; height:auto; padding:24px 0 0; border:0; border-radius:0;
+    background:none; color:var(--ink); text-align:left; font:400 13px/1.5 var(--sans); font-stretch:100%;
+  }
+  .stage::before {
+    content:""; position:absolute; left:0; top:0; width:9px; height:9px; border-radius:50%;
+    background:var(--good); box-shadow:0 0 0 5px var(--ground);
+  }
+  .stage.bad::before { background:var(--bad); }
+  .stage b { display:block; font:500 15px/1.4 var(--sans); font-stretch:112%; }
+  .stage span { display:block; color:var(--muted); overflow-wrap:anywhere; }
+  .stage .where { color:var(--soft); }
+  .stage.bad .where { color:var(--bad); }
+  button.stage:hover { filter:none; }
+  button.stage:hover b { color:var(--accent); }
+
   /* --- a field -------------------------------------------------------- */
-  .field { padding:24px 0 22px; border-bottom:1px solid var(--line); }
+  /* What it is on the left, what it is set to on the right, so a group reads
+     down in one look. */
+  .field {
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,310px); gap:0 32px;
+    padding:20px 0; border-bottom:1px solid var(--line);
+  }
   .field:last-child { border-bottom:0; }
   .head { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
   .name { font-size:14px; font-weight:500; font-stretch:112%; color:var(--ink); }
   /* The variable name, because this is what `doctor` and the docs call it. */
   .var { font:400 11.5px/1 var(--mono); color:var(--faint); }
-  .about { margin:4px 0 0; color:var(--muted); font-size:13px; line-height:1.5; max-width:54ch; }
+  .about { margin:6px 0 0; color:var(--muted); font-size:13px; line-height:1.5; max-width:54ch; }
 
-  .control { display:flex; gap:8px; margin-top:12px; align-items:stretch; }
+  .control { position:relative; display:flex; }
   input {
     flex:1 1 auto; min-width:0; height:40px; padding:0 13px;
     border:1px solid var(--edge); border-radius:6px;
@@ -1502,7 +1531,7 @@ const SETTINGS: &str = r##"<!doctype html>
     box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
   }
   button.pick.saved { border-color:var(--good); }
-  .control .pick { flex:0 1 320px; }
+  .control .pick { flex:1; }
 
   .menu {
     position:fixed; inset:auto; margin:0; padding:5px;
@@ -1524,15 +1553,17 @@ const SETTINGS: &str = r##"<!doctype html>
   .menu [role="option"][aria-selected="true"]::before { color:var(--accent); }
   .menu [role="option"].active { background:var(--sunk); color:var(--ink); }
 
-  /* Actions arrive when you are working on a field, so six of them are not
-     competing for attention while you read. A reserved column, so every box is
-     the same width whether or not its field has something to clear. */
+  /* Actions arrive inside the box you are working on, so they compete for
+     attention with nothing else and no box changes size to make room. */
   .actions {
-    display:flex; gap:8px; flex:0 0 160px; opacity:0; pointer-events:none;
-    transform:translateX(-4px);
-    transition:opacity .16s ease, transform .16s ease;
+    position:absolute; right:5px; top:5px; display:flex; gap:4px;
+    opacity:0; pointer-events:none; transition:opacity .16s ease;
   }
-  .field.busy .actions { opacity:1; pointer-events:auto; transform:none; }
+  .actions button { height:30px; padding:0 13px; font-size:12.5px; }
+  .actions .ghost { border-color:transparent; }
+  .field.busy .actions { opacity:1; pointer-events:auto; }
+  .field.busy input { padding-right:76px; }
+  .field.busy .two input { padding-right:140px; }
   /* Pills, as on the website: filled for the thing you came to do. */
   button {
     height:40px; padding:0 18px; border-radius:999px; cursor:pointer;
@@ -1543,7 +1574,7 @@ const SETTINGS: &str = r##"<!doctype html>
   button.ghost { background:transparent; color:var(--soft); border-color:var(--edge); font-weight:500; }
   button:hover { filter:brightness(1.1); }
   button.ghost:hover { color:var(--accent); border-color:var(--accent); filter:none; }
-  button:focus-visible, input:focus-visible, textarea:focus-visible {
+  button:focus-visible, textarea:focus-visible {
     outline:2px solid var(--accent); outline-offset:3px;
   }
 
@@ -1597,6 +1628,10 @@ const SETTINGS: &str = r##"<!doctype html>
     font-size:12px; color:var(--muted); overflow-wrap:anywhere;
   }
   .card-foot.path { font:400 11px/1.4 var(--mono); color:var(--faint); }
+
+  .grid + .block { margin-top:36px; }
+  /* Twelve switches in two columns, so they are one look and not a scroll. */
+  .rows { display:grid; grid-template-columns:1fr 1fr; gap:0 40px; margin-top:12px; }
 
   /* --- rows, forms and switches --------------------------------------- */
   .row {
@@ -1754,8 +1789,10 @@ const SETTINGS: &str = r##"<!doctype html>
     #main { padding:32px 20px 56px; }
     h1 { font-size:26px; }
     .block { padding:24px 20px 10px; }
-    .control { flex-wrap:wrap; }
-    .actions { opacity:1; pointer-events:auto; transform:none; }
+    .field { grid-template-columns:1fr; gap:12px; }
+    .path { grid-template-columns:1fr; gap:18px; }
+    .path::before { display:none; }
+    .rows { grid-template-columns:1fr; }
     .pane-head { flex-wrap:wrap; gap:16px; }
     .act-row { grid-template-columns:1fr; gap:2px; }
     .act-group { padding:16px 18px 12px; }
@@ -2012,12 +2049,19 @@ function status(f) {
 function field(f) {
   const row = el('div', 'field');
 
+  const words = el('div');
   const h = el('div', 'head');
-  h.append(el('span', 'name', f.label), el('span', 'var', f.name));
-  row.append(h);
-  if (f.about) row.append(el('p', 'about', f.about));
+  // The box is named by its label, not by its placeholder.
+  const label = el('label', 'name', f.label);
+  label.htmlFor = f.name;
+  h.append(label, el('span', 'var', f.name));
+  words.append(h);
+  if (f.about) words.append(el('p', 'about', f.about));
 
+  const side = el('div');
   const control = el('div', 'control');
+  side.append(control);
+  row.append(words, side);
   const s = status(f);
   const line = el('p', 'status ' + s.cls, s.text);
   line.id = 'status-' + f.name;
@@ -2031,7 +2075,7 @@ function field(f) {
     pick.setAttribute('aria-describedby', line.id);
     pick.onchange = () => send(f.name, pick.value);
     control.append(pick);
-    row.append(control, line);
+    side.append(line);
     return row;
   }
 
@@ -2045,7 +2089,7 @@ function field(f) {
   input.setAttribute('aria-describedby', 'status-' + f.name);
 
   const actions = el('div', 'actions');
-  const save = el('button', null, f.secret ? 'Save key' : 'Save');
+  const save = el('button', null, 'Save');
   save.onclick = () => send(f.name, input.value);
   actions.append(save);
 
@@ -2054,6 +2098,7 @@ function field(f) {
     const clear = el('button', 'ghost', 'Clear');
     clear.onclick = () => { input.value = ''; send(f.name, ''); };
     actions.append(clear);
+    control.classList.add('two');
   }
 
   // The actions belong to the field you are working on.
@@ -2069,16 +2114,56 @@ function field(f) {
   };
 
   control.append(input, actions);
-  row.append(control, line);
+  side.append(line);
   return row;
+}
+
+// Whether an address is this machine, which is the question the path answers.
+function place(url) {
+  let host = url;
+  try { host = new URL(url).hostname; } catch (e) { /* shown as typed */ }
+  return /^(localhost|127\.|\[::1\])/.test(host) ? 'On this machine' : 'Over the network, at ' + host;
+}
+
+// Her three stages, and what each is set to right now.
+function pathStages() {
+  const f = name => state.fields.find(x => x.name === name) || {};
+  const engine = (e, where) => ({ where, what: e.status, bad: !e.ok && !e.busy });
+
+  const ears = f('IRA_STT_URL').set
+    ? { where: place(f('IRA_STT_URL').value), what: 'Your own whisper-server' }
+    : engine(state.whisper, f('IRA_STT_ENGINE').value === 'cloud' ? 'Over the network, at Groq' : 'On this machine');
+
+  const model = f('IRA_LLM_MODEL');
+  const named = model.set ? model.value : model.empty;
+  const brain = f('IRA_LLM_URL').set
+    ? { where: place(f('IRA_LLM_URL').value), what: named }
+    : f('ANTHROPIC_API_KEY').set
+      ? { where: 'Over the network, at Anthropic', what: named }
+      : { where: 'Not set up', what: 'Needs a key or another endpoint', bad: true };
+
+  return [['hearing', 'Hearing', ears], ['answering', 'Answering', brain],
+    ['speaking', 'Speaking', engine(state.voice, 'On this machine')]];
+}
+
+function pathStrip() {
+  const strip = el('div', 'path');
+  for (const [id, name, s] of pathStages()) {
+    const b = el('button', 'stage' + (s.bad ? ' bad' : ''));
+    b.append(el('b', null, name), el('span', 'where', s.where), el('span', null, s.what));
+    b.onclick = () => document.getElementById('group-' + id)?.scrollIntoView({ block: 'start' });
+    strip.append(b);
+  }
+  return strip;
 }
 
 function keysPane() {
   const pane = el('div', 'pane');
   pane.append(head('AI keys',
-    'What IRA hears with and answers with. Saved here and used by the next thing she says. Nothing restarts.'));
+    'What IRA hears with and answers with. Saved here and used by the next thing she says. Nothing restarts.'), pathStrip());
   for (const g of state.groups) {
     const b = block(g.title, g.about);
+    b.id = 'group-' + g.id;
     for (const f of state.fields.filter(f => f.group === g.id)) b.append(field(f));
     pane.append(b);
   }
@@ -2177,11 +2262,13 @@ function serverCard(s) {
 // `row()` already draws for a skill switch.
 function builtinsBlock() {
   const b = block('Built-in', 'No server or key needed; these ship with IRA.');
+  const rows = el('div', 'rows');
   for (const t of state.builtins) {
-    b.append(row(t.label, t.about, t.enabled, () => admin(
+    rows.append(row(t.label, t.about, t.enabled, () => admin(
       { op: 'builtin_toggle', name: t.name, on: !t.enabled },
       t.enabled ? 'Turning off…' : 'Turning on…')));
   }
+  b.append(rows);
   return b;
 }
 
@@ -2195,15 +2282,16 @@ function serversPane() {
     'Each one is a program or a URL that brings tools IRA can call. You decide which of them she may use, and which she may use without asking.',
     add));
 
-  if (state.builtins.length) pane.append(builtinsBlock());
-
+  // Yours first: a server that has stopped answering is why you came, and the
+  // built-in list is the same every time.
   const grid = el('div', 'grid');
   for (const s of state.servers) grid.append(serverCard(s));
-  pane.append(grid);
   if (!state.servers.length) {
-    pane.append(el('p', 'empty',
+    grid.append(el('p', 'empty',
       'No servers yet. Add one and IRA gains its tools the moment it answers.'));
   }
+  pane.append(grid);
+  if (state.builtins.length) pane.append(builtinsBlock());
   return pane;
 }
 
@@ -3002,6 +3090,10 @@ load().catch(() => {
 /// The screen: a live transcript of what she hears, says and does, at
 /// `http://127.0.0.1:8180`. Drawn in the website's design, like the settings
 /// window, and set in the same Archivo from the same loopback route.
+///
+/// The orb is the overlay's, drawn again on a canvas: `LOOKS` and `paint` in
+/// the script are meant to read the same as `Look::target` and `paint` in
+/// `orb.rs`, and a change to one belongs in the other.
 const PAGE: &str = r##"<!doctype html>
 <html lang="en">
 <head>
@@ -3016,23 +3108,21 @@ const PAGE: &str = r##"<!doctype html>
     font-display:swap; src:url("/settings/archivo.ttf") format("truetype");
   }
   :root {
-    --ground:#eef3f4; --surface:#f8fbfb; --sunk:#e8eff0;
-    --ink:#0b1a1f; --soft:#33484f; --muted:#5b7078; --faint:#879aa1;
+    --ground:#eef3f4; --stage:#e4ecee; --surface:#f8fbfb;
+    --ink:#0b1a1f; --soft:#33484f; --muted:#5b7078;
     --line:#d3dfe2; --edge:#b2c7cc;
     --accent:#08877c; --on-accent:#ffffff; --said:#0b6f66;
-    --amber:#a86a00; --bad:#b4323f;
-    --glow:none;
+    --amber:#8f5a00; --bad:#b4323f;
     --sans:"Archivo","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
     --mono:"Cascadia Mono",Consolas,ui-monospace,monospace;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --ground:#05080a; --surface:#0a1114; --sunk:#070c0f;
-      --ink:#e3eef0; --soft:#b3c5ca; --muted:#86a0a8; --faint:#5a717a;
+      --ground:#05080a; --stage:#030506; --surface:#0a1114;
+      --ink:#e3eef0; --soft:#b3c5ca; --muted:#86a0a8;
       --line:#15232a; --edge:#22414b;
       --accent:#2fe0d0; --on-accent:#05080a; --said:#9ff3ea;
       --amber:#e8b455; --bad:#f08a94;
-      --glow:0 0 12px color-mix(in srgb, #2fe0d0 55%, transparent);
     }
   }
   * { box-sizing:border-box; }
@@ -3040,84 +3130,114 @@ const PAGE: &str = r##"<!doctype html>
     margin:0; background:var(--ground); color:var(--ink);
     font:400 16px/1.6 var(--sans); font-variant-numeric:tabular-nums;
     -webkit-font-smoothing:antialiased;
+    display:grid; grid-template-columns:minmax(320px, 400px) minmax(0,1fr);
   }
   ::selection { background:var(--accent); color:var(--on-accent); }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:4px; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 
-  /* Readouts, as on the website: expanded and tracked. */
-  #state, #live, .who, .turn {
-    font:500 11.5px/1.4 var(--sans); font-stretch:125%; letter-spacing:.06em;
+  /* --- the stage: her, and how the last answer went -------------------- */
+  #stage {
+    position:sticky; top:0; height:100vh; overflow:auto;
+    display:flex; flex-direction:column; align-items:center;
+    padding:26px 32px 30px; background:var(--stage); border-right:1px solid var(--line);
   }
-
-  header {
-    position:sticky; top:0; z-index:1; display:flex; align-items:center; gap:22px;
-    padding:18px clamp(20px, 5vw, 56px);
-    background:color-mix(in srgb, var(--ground) 88%, transparent);
-    backdrop-filter:blur(14px); border-bottom:1px solid var(--line);
+  #top { display:flex; align-items:center; justify-content:space-between; align-self:stretch; }
+  h1 { margin:0; font:600 13px/1 var(--sans); font-stretch:125%; letter-spacing:.18em; }
+  #top a { color:var(--muted); font-size:13.5px; text-decoration:none; }
+  #top a:hover { color:var(--accent); }
+  #orb { width:min(300px, 40vh); aspect-ratio:1; margin:auto 0 0; flex:none; }
+  #state {
+    margin:18px 0 0; font:300 30px/1.15 var(--sans); font-stretch:125%; letter-spacing:-.025em;
   }
-  h1 {
-    margin:0; font:600 13px/1 var(--sans); font-stretch:125%; letter-spacing:.18em;
-  }
-  #state { display:flex; align-items:center; gap:8px; color:var(--accent); }
-  #state::before {
-    content:""; width:6px; height:6px; border-radius:50%; background:currentColor;
-    box-shadow:var(--glow);
-  }
-  #state[data-state="idle"] { color:var(--muted); }
-  #state[data-state="idle"]::before { box-shadow:none; }
-  #state[data-state="confirming"] { color:var(--amber); }
-  #live { margin-left:auto; color:var(--faint); }
-  #live.on { color:var(--muted); }
+  #hint { margin:8px 0 0; min-height:3.2em; max-width:30ch; text-align:center; color:var(--muted); font-size:14px; }
+  #stage[data-state="confirming"] #state, #stage[data-state="confirming"] #hint { color:var(--amber); }
   #talk {
-    height:36px; padding:0 20px; border-radius:999px; cursor:pointer;
-    font:600 13px/1 var(--sans); font-stretch:112%;
+    height:46px; min-width:160px; padding:0 28px; margin:14px 0 auto; flex:none;
+    border-radius:999px; cursor:pointer;
+    font:600 14.5px/1 var(--sans); font-stretch:112%;
     border:1px solid var(--accent); background:var(--accent); color:var(--on-accent);
     transition:filter .15s ease;
   }
   #talk:hover { filter:brightness(1.1); }
   #talk:active { filter:brightness(.9); }
-  #talk:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+  #talk:focus-visible { border-radius:999px; }
+  #talk:disabled { background:transparent; border-color:var(--edge); color:var(--muted); cursor:default; filter:none; }
 
-  main { max-width:760px; margin:0 auto; padding:48px clamp(20px, 5vw, 56px) 96px; }
-  .row {
-    display:grid; grid-template-columns:7.5rem minmax(0,1fr); gap:6px 20px;
-    align-items:baseline; margin-bottom:22px;
+  #last { align-self:stretch; margin-top:24px; }
+  #last p { margin:0 0 10px; font-size:13.5px; color:var(--muted); }
+  #last p b { color:var(--ink); font-weight:500; }
+  #bar { display:flex; gap:2px; height:6px; }
+  #bar i { min-width:2px; }
+  #last dl { display:grid; grid-template-columns:repeat(3, auto); justify-content:space-between; margin:12px 0 0; }
+  #last dt { display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--muted); }
+  #last dt::before { content:""; width:8px; height:8px; background:var(--c); }
+  #last dd { margin:0 0 0 15px; font-size:13.5px; }
+  .hearing { --c:var(--edge); }
+  .thinking { --c:var(--accent); }
+  .voice { --c:color-mix(in srgb, var(--accent) 45%, var(--stage)); }
+  #bar i { background:var(--c); }
+  #has { align-self:stretch; margin:20px 0 0; padding-top:16px; border-top:1px solid var(--line); font-size:13.5px; color:var(--muted); }
+
+  /* --- the conversation ------------------------------------------------ */
+  main { width:100%; max-width:800px; margin:0 auto; padding:56px clamp(20px, 5vw, 64px) 96px; }
+  .turn { padding:0 0 34px; margin:0 0 34px; border-bottom:1px solid var(--line); }
+  .turn:last-child { border-bottom:0; margin-bottom:0; }
+  .turn > * { margin:0; }
+  .turn > * + * { margin-top:14px; }
+  .you {
+    font:400 21px/1.4 var(--sans); font-stretch:108%; letter-spacing:-.012em;
+    overflow-wrap:anywhere; text-wrap:pretty;
   }
-  .who { color:var(--faint); padding-top:2px; }
-  .what { white-space:pre-wrap; overflow-wrap:anywhere; }
-  .you .what { color:var(--ink); font-size:17px; }
-  .ira .what { color:var(--said); font-size:17px; }
-  /* A tool's arguments and its answer: read character by character, and
-     framed with the website's corner brackets rather than boxed. */
-  .tool .what, .result .what {
-    --corner:var(--edge); --k:12px;
-    padding:12px 16px; color:var(--soft);
-    font:400 13px/1.6 var(--mono);
-    background:
-      linear-gradient(var(--corner) 0 0) 0 0 / var(--k) 1px,
-      linear-gradient(var(--corner) 0 0) 0 0 / 1px var(--k),
-      linear-gradient(var(--corner) 0 0) 100% 0 / var(--k) 1px,
-      linear-gradient(var(--corner) 0 0) 100% 0 / 1px var(--k),
-      linear-gradient(var(--corner) 0 0) 0 100% / var(--k) 1px,
-      linear-gradient(var(--corner) 0 0) 0 100% / 1px var(--k),
-      linear-gradient(var(--corner) 0 0) 100% 100% / var(--k) 1px,
-      linear-gradient(var(--corner) 0 0) 100% 100% / 1px var(--k),
-      var(--surface);
-    background-repeat:no-repeat;
+  .ira { color:var(--said); font-size:17px; white-space:pre-wrap; overflow-wrap:anywhere; max-width:66ch; }
+  .ask { color:var(--amber); overflow-wrap:anywhere; }
+  .ask b { font-weight:600; margin-left:8px; }
+  .bad { color:var(--bad); }
+  .foot { display:flex; flex-wrap:wrap; gap:2px 18px; font-size:13px; color:var(--muted); }
+  .foot .cut { color:var(--amber); }
+
+  /* One tool: a line that says what she did, opening onto exactly what was
+     sent and what came back. */
+  .tool { background:var(--surface); border-left:2px solid var(--edge); }
+  .tool.ok { border-color:var(--accent); }
+  .tool.failed { border-color:var(--bad); }
+  .tool + .tool { margin-top:6px; }
+  summary {
+    display:flex; align-items:baseline; gap:12px; padding:10px 16px; cursor:pointer;
+    font-size:14px; list-style:none;
   }
-  .tool .who { color:var(--muted); }
-  /* Asking, and your answer to it: the website's "you took control" amber. */
-  .ask .who, .ask .what { color:var(--amber); }
-  .bad .who, .bad .what { color:var(--bad); }
-  .turn {
-    display:flex; flex-wrap:wrap; gap:6px 22px; color:var(--faint);
-    border-top:1px solid var(--line); padding-top:12px; margin:30px 0 38px;
+  summary::-webkit-details-marker { display:none; }
+  summary::after {
+    content:""; flex:none; width:6px; height:6px; margin-left:auto; align-self:center;
+    border-right:1.5px solid var(--muted); border-bottom:1.5px solid var(--muted);
+    transform:rotate(45deg); transition:transform .15s ease;
   }
-  .turn b { color:var(--muted); font-weight:500; margin-right:6px; }
-  .turn .cut { color:var(--amber); }
-  .empty { color:var(--muted); text-align:center; padding:96px 0; }
-  @media (max-width:600px) {
-    .row { grid-template-columns:1fr; gap:2px; margin-bottom:20px; }
-    header { gap:14px; }
+  [open] > summary::after { transform:rotate(-135deg); }
+  summary .name { flex:none; font-weight:500; }
+  summary .gist { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); }
+  .failed summary .gist { color:var(--bad); }
+  .tool dl { margin:0; padding:2px 16px 14px; }
+  .tool dt { font-size:12.5px; color:var(--muted); }
+  .tool dd {
+    margin:2px 0 10px; max-height:22em; overflow:auto;
+    font:400 13px/1.6 var(--mono); color:var(--soft); white-space:pre-wrap; overflow-wrap:anywhere;
+  }
+  .tool dd:last-child { margin-bottom:0; }
+  .failed dd:last-child { color:var(--bad); }
+
+  #empty { padding-top:14vh; color:var(--muted); }
+  #empty h2 { margin:0 0 20px; font:300 30px/1.2 var(--sans); font-stretch:125%; letter-spacing:-.025em; color:var(--ink); }
+  #empty ul { margin:0; padding:0; list-style:none; }
+  #empty li { padding:13px 0; border-top:1px solid var(--line); font-size:17px; color:var(--said); }
+
+  @media (max-width:860px) {
+    body { display:block; }
+    #stage { position:static; height:auto; border-right:0; border-bottom:1px solid var(--line); padding:20px 20px 24px; }
+    #orb { width:190px; margin-top:12px; }
+    #state { font-size:25px; margin-top:8px; }
+    #hint { min-height:0; }
+    main { padding-top:36px; }
+    #empty { padding-top:0; }
   }
   @media (prefers-reduced-motion:reduce) {
     * { transition:none !important; }
@@ -3125,92 +3245,331 @@ const PAGE: &str = r##"<!doctype html>
 </style>
 </head>
 <body>
-<header>
-  <h1>IRA</h1>
-  <span id="state" data-state="idle">Idle</span>
-  <span id="live">Connecting</span>
-  <button id="talk" title="Open the floor, or interrupt">Talk</button>
-</header>
-<main id="log"><div class="empty">Say &ldquo;hey Jarvis&rdquo;, or press Talk.</div></main>
+<section id="stage" aria-label="IRA" data-state="idle">
+  <header id="top"><h1>IRA</h1><a href="/settings">Settings</a></header>
+  <canvas id="orb" aria-hidden="true"></canvas>
+  <p id="state" role="status">Connecting</p>
+  <p id="hint"></p>
+  <button id="talk" disabled>Talk</button>
+  <div id="last" hidden>
+    <p><b id="total"></b> from your last word to her first</p>
+    <div id="bar" aria-hidden="true"><i class="hearing"></i><i class="thinking"></i><i class="voice"></i></div>
+    <dl>
+      <div><dt class="hearing">Hearing</dt><dd></dd></div>
+      <div><dt class="thinking">Thinking</dt><dd></dd></div>
+      <div><dt class="voice">Voice</dt><dd></dd></div>
+    </dl>
+  </div>
+  <p id="has" hidden></p>
+</section>
+<main id="log" aria-label="Conversation"></main>
 <script>
-const log = document.getElementById('log');
-const stateEl = document.getElementById('state');
-const liveEl = document.getElementById('live');
-let empty = true;
+const $ = id => document.getElementById(id);
+const log = $('log');
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+const took = ms => ms < 1000 ? ms + ' ms' : (ms / 1000).toFixed(1) + ' s';
+const count = (n, what) => n + ' ' + what + (n === 1 ? '' : 's');
+
+// --- what she is doing --------------------------------------------------
 
 // The loop's state names, said the way the orb and the widgets say them.
-const STATES = { idle: 'Idle', listening: 'Listening', holding: 'Thinking', confirming: 'Asking you' };
-let state = 'idle';
-let speaking = false;
+const STATES = {
+  offline:    ['Not connected', 'IRA is not running. Start her and this page connects by itself.'],
+  idle:       ['Idle', 'Say “hey Jarvis”, or press Talk.'],
+  listening:  ['Listening', 'Go ahead.'],
+  holding:    ['Thinking', ''],
+  speaking:   ['Speaking', ''],
+  confirming: ['Asking you', 'Say yes or no. Anything else is a no.'],
+};
+let connected = false, state = 'idle', speaking = false;
+const shown = () => !connected ? 'offline' : speaking ? 'speaking' : state;
+
 function showState() {
-  stateEl.dataset.state = speaking ? 'speaking' : state;
-  stateEl.textContent = speaking ? 'Speaking' : (STATES[state] || state);
+  const s = shown();
+  const [name, hint] = STATES[s] || [s, ''];
+  $('stage').dataset.state = s;
+  // Only on a change: a status line rewritten with the same word is read out
+  // again by a screen reader.
+  if ($('state').textContent !== name) $('state').textContent = name;
+  $('hint').textContent = hint;
+  $('talk').disabled = !connected;
+  $('talk').textContent = s === 'speaking' || s === 'holding' ? 'Interrupt' : 'Talk';
+  if (still) drawStill();
 }
 
-function follow() {
+$('talk').onclick = () => fetch('/talk', { method: 'POST' }).catch(() => {});
+
+// What she has to work with. Asked for when the page connects and when a turn
+// ends, never on a timer.
+async function showHas() {
+  try {
+    const s = await (await fetch('/state')).json();
+    const parts = [count(s.tools.length, 'tool'), count(s.skills, 'skill')];
+    if (s.jobs) parts.push(count(s.jobs, 'job') + ' running');
+    $('has').textContent = 'She has ' + parts.join(', ') + '.';
+    $('has').hidden = false;
+  } catch (e) { $('has').hidden = true; }
+}
+
+// The three stages add up to the total (metrics.rs), so they are one bar.
+function showLast(m) {
+  if (!m.total_ms) return;
+  $('last').hidden = false;
+  $('total').textContent = took(m.total_ms);
+  const ms = [m.stt_ms, m.ttft_ms, m.tts_ms];
+  document.querySelectorAll('#bar i').forEach((b, i) => { b.style.flexGrow = ms[i]; });
+  document.querySelectorAll('#last dd').forEach((d, i) => { d.textContent = took(ms[i]); });
+}
+
+// --- the conversation ---------------------------------------------------
+
+let turn = null;
+
+function reset() {
+  turn = null;
+  const e = el('div');
+  e.id = 'empty';
+  const list = el('ul');
+  for (const t of ['What time is it?', 'Set a timer for ten minutes.', 'What did I ask you yesterday?']) list.append(el('li', null, t));
+  e.append(el('h2', null, 'Ask her something'), list);
+  log.replaceChildren(e);
+}
+
+function add(...nodes) {
   // Only follow if already at the bottom, so reading scrollback is not fought.
-  const near = window.innerHeight + window.scrollY >= document.body.offsetHeight - 160;
-  if (near) window.scrollTo(0, document.body.scrollHeight);
+  const near = innerHeight + scrollY >= document.body.offsetHeight - 160;
+  if (!turn) {
+    $('empty')?.remove();
+    turn = el('article', 'turn');
+    log.append(turn);
+  }
+  turn.append(...nodes);
+  if (near) scrollTo(0, document.body.scrollHeight);
 }
 
-function row(cls, who, what) {
-  if (empty) { log.innerHTML = ''; empty = false; }
-  const d = document.createElement('div');
-  d.className = 'row ' + cls;
-  const w = document.createElement('div');
-  w.className = 'who'; w.textContent = who;
-  const b = document.createElement('div');
-  b.className = 'what'; b.textContent = what;
-  d.append(w, b);
-  log.append(d);
-  follow();
+function said(cls, who, text) {
+  const p = el(cls === 'you' ? 'h2' : 'p', cls);
+  p.append(el('span', 'sr', who + ': '), text);
+  add(p);
+  return p;
 }
 
-document.getElementById('talk').onclick = () =>
-  fetch('/talk', { method: 'POST' });
+// `{"query":"x"}` as `x` on the closed line; the whole of it is inside.
+function gist(args) {
+  try {
+    const v = JSON.parse(args);
+    return Object.values(v).map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(', ');
+  } catch (e) { return args; }
+}
 
-const src = new EventSource('/events');
-src.onopen = () => { liveEl.textContent = 'Live'; liveEl.className = 'on'; };
-src.onerror = () => { liveEl.textContent = 'Disconnected'; liveEl.className = ''; };
-src.onmessage = (e) => {
-  const m = JSON.parse(e.data);
+function toolRow(name, args) {
+  const d = el('details', 'tool');
+  const s = el('summary');
+  s.append(el('span', 'name', name), el('span', 'gist', gist(args)));
+  const dl = el('dl');
+  if (args && args !== '{}') dl.append(el('dt', null, 'Sent'), el('dd', null, args));
+  d.append(s, dl);
+  d.dataset.tool = name;
+  return d;
+}
+
+function result(m) {
+  // The call this answers: the newest one of that name still waiting. A
+  // background job can answer turns later, so the whole page is searched.
+  let d = [...log.querySelectorAll('.tool:not(.ok, .failed)')].reverse().find(t => t.dataset.tool === m.name);
+  if (!d) add(d = toolRow(m.name, ''));
+  d.classList.add(m.ok ? 'ok' : 'failed');
+  d.querySelector('dl').append(el('dt', null, m.ok ? 'Came back' : 'Failed'), el('dd', null, m.text));
+  // A failure says why without being opened.
+  if (!m.ok) d.querySelector('.gist').textContent = 'Failed: ' + m.text;
+}
+
+const FAILED = {
+  'transcription': 'Could not make out what was said.',
+  'nothing heard': 'Nothing was heard.',
+  'the model': 'The AI model did not answer.',
+};
+
+function endTurn(m) {
+  const foot = el('p', 'foot');
+  if (m.total_ms) foot.append(el('span', null, 'Answered in ' + took(m.total_ms)));
+  if (m.tools) foot.append(el('span', null, count(m.tools, 'tool') + ', ' + took(m.tool_ms)));
+  if (m.barged) foot.append(el('span', 'cut', 'You interrupted'));
+  if (foot.childNodes.length && turn) add(foot);
+  turn = null;
+  showLast(m);
+  showHas();
+}
+
+let asked = null;
+function event(m) {
   switch (m.kind) {
     case 'state':    state = m.name; showState(); break;
     case 'speaking': speaking = m.on; showState(); break;
-    case 'heard':    row('you', 'You', m.text); break;
-    case 'reply':    row('ira', 'IRA', m.text); break;
-    case 'tool':     row('tool', 'Calling ' + m.name, m.args); break;
-    case 'result':   row(m.ok ? 'result' : 'result bad', m.ok ? 'Result' : 'Tool failed', m.text); break;
-    case 'confirm':  row('ask', 'Asking', m.question); break;
-    case 'answered': row('ask', 'You', m.yes ? 'Yes' : 'No'); break;
-    case 'failed':   row('bad', 'Failed', m.what); break;
-    case 'turn': {
-      if (empty) { log.innerHTML = ''; empty = false; }
-      const d = document.createElement('div');
-      d.className = 'turn';
-      const parts = [
-        ['Turn', m.id], ['Total', m.total_ms + ' ms'], ['Hearing', m.stt_ms + ' ms'],
-        ['Thinking', m.ttft_ms + ' ms'], ['Voice', m.tts_ms + ' ms'],
-      ];
-      if (m.tools) parts.push(['Tools', m.tools], ['Tool time', m.tool_ms + ' ms']);
-      for (const [k, v] of parts) {
-        const s = document.createElement('span');
-        const b = document.createElement('b');
-        b.textContent = k;
-        s.append(b, String(v));
-        d.append(s);
-      }
-      if (m.barged) {
-        const s = document.createElement('span');
-        s.className = 'cut'; s.textContent = 'Interrupted';
-        d.append(s);
-      }
-      log.append(d);
-      follow();
-      break;
-    }
+    case 'said':     orb.heard = m.voiced_ms ? m.played_ms / m.voiced_ms : 0; break;
+    case 'heard':    said('you', 'You', m.text); break;
+    case 'reply':    said('ira', 'IRA', m.text); break;
+    case 'tool':     add(toolRow(m.name, m.args)); break;
+    case 'result':   result(m); break;
+    case 'confirm':  asked = said('ask', 'IRA asked', m.question); break;
+    case 'answered': asked?.append(el('b', null, m.yes ? 'You said yes' : 'You said no')); asked = null; break;
+    case 'failed':   add(el('p', 'bad', FAILED[m.what] || 'Failed: ' + m.what)); break;
+    case 'turn':     if (m.barged) orb.cutNow(); endTurn(m); break;
   }
+}
+
+// --- the orb ------------------------------------------------------------
+//
+// The overlay's orb (orb.rs, `paint`), larger, on a canvas: the same state
+// table, the same geometry on a 160-unit square, the same easing. The dark
+// lens comes with it, so it reads the same on the light page.
+
+const CYAN = [47, 224, 208], ICE = [159, 243, 234], AMBER = [232, 180, 85], GREY = [138, 150, 156];
+//           amp, speed, wave, glow, size, busy, accent
+const LOOKS = {
+  idle:       [0.10, 0.16, 0.00, 0.78, 1.00, 0.00, CYAN],
+  listening:  [0.15, 0.34, 0.03, 0.95, 1.05, 0.07, CYAN],
+  holding:    [0.23, 1.60, 0.00, 1.15, 1.00, 0.24, CYAN],
+  speaking:   [0.16, 0.50, 0.08, 1.35, 1.06, 0.00, CYAN],
+  confirming: [0.08, 0.20, 0.00, 1.00, 1.00, 0.00, AMBER],
+  offline:    [0.00, 0.00, 0.00, 0.30, 0.90, 0.00, GREY],
 };
+const TAU = Math.PI * 2;
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const canvas = $('orb'), g = canvas.getContext('2d');
+const orb = {
+  v: LOOKS.offline.slice(0, 6), accent: GREY.slice(),
+  look: 'offline', t: 0, phase: 0, heard: 0, said: 0, alpha: 0, cut: false, shock: 2,
+  cutNow() { if (this.alpha > 0) { this.cut = true; this.shock = 0; } },
+};
+
+function step(dt) {
+  const look = LOOKS[shown()] ? shown() : 'idle';
+  if (look !== orb.look) {
+    if (orb.look === 'idle' && look === 'listening') { orb.shock = 0; orb.cut = false; }
+    if (look === 'speaking' && orb.alpha < 0.05) { orb.said = 0; orb.cut = false; }
+    orb.look = look;
+  }
+  const to = LOOKS[look], k = 1 - Math.exp(-dt * 7);
+  orb.v = orb.v.map((v, i) => v + (to[i] - v) * k);
+  orb.accent = orb.accent.map((v, i) => v + (to[6][i] - v) * k);
+  orb.t += dt;
+  orb.phase += dt * orb.v[1];
+  if (!orb.cut) orb.said += (Math.min(1, orb.heard) - orb.said) * k;
+  orb.alpha = look === 'speaking' ? Math.min(1, orb.alpha + dt * 4) : Math.max(0, orb.alpha - dt / 2.5);
+  if (orb.shock <= 1) orb.shock += dt * 1.6;
+}
+
+const rgb = (c, a) => 'rgba(' + c.map(v => Math.min(255, Math.round(v))).join() + ',' + Math.max(0, Math.min(1, a)) + ')';
+const heave = (a, p) => 0.62 * Math.sin(2 * a + p * 1.7) * Math.cos(3 * a - p * 1.1)
+  + 0.28 * Math.sin(5 * a + p * 2.3) + 0.10 * Math.sin(9 * a - p * 3.1);
+
+function paint() {
+  const px = Math.round(canvas.clientWidth * devicePixelRatio);
+  if (!px) return;
+  if (canvas.height !== px) canvas.width = canvas.height = px;
+  const [amp, , wave, glow, size, busy] = orb.v, t = orb.t, c = orb.accent;
+  const lit = c.map(v => v * glow), dial = 0.6 + 0.4 * Math.min(1, glow), r = 30 * size;
+  g.setTransform(px / 160, 0, 0, px / 160, px / 2, px / 2);
+  g.clearRect(-80, -80, 160, 160);
+  const disc = (radius, stops) => {
+    const s = g.createRadialGradient(0, 0, 0, 0, 0, radius);
+    for (const [at, colour] of stops) s.addColorStop(at, colour);
+    g.fillStyle = s; g.beginPath(); g.arc(0, 0, radius, 0, TAU); g.fill();
+  };
+  const arc = (radius, from, len, colour, width) => {
+    g.strokeStyle = colour; g.lineWidth = width;
+    g.beginPath(); g.arc(0, 0, radius, from * TAU, (from + len) * TAU); g.stroke();
+  };
+
+  disc(79, [[0, 'rgba(5,8,10,.92)'], [0.965, 'rgba(5,8,10,.88)'], [1, 'rgba(5,8,10,0)']]);
+  disc(r * 2.1, [[0, rgb(c, 0.2 * glow)], [1, rgb(c, 0)]]);
+
+  for (let i = 0; i < 60; i++) {
+    const a = t / 160 * TAU + i / 60 * TAU, major = i % 5 === 0, from = major ? 65.5 : 68;
+    g.strokeStyle = rgb(c, (major ? 0.65 : 0.3) * dial); g.lineWidth = major ? 1 : 0.7;
+    g.beginPath(); g.moveTo(from * Math.cos(a), from * Math.sin(a)); g.lineTo(71 * Math.cos(a), 71 * Math.sin(a)); g.stroke();
+  }
+  for (const [from, len] of [[0, .22], [.26, .01], [.31, .14], [.54, .26], [.86, .01], [.91, .05]]) {
+    arc(76, from - t / 90, len, rgb(c, 0.38 * dial), 0.7);
+  }
+  arc(61, 0, 1, rgb(c, 0.16 * dial), 1);
+  if (orb.alpha > 0.01 && orb.said > 0.002) arc(61, -0.25, orb.said, rgb(orb.cut ? AMBER : lit, orb.alpha), 1.8);
+  if (busy > 0.001) arc(61, t / 1.6, busy, rgb(ICE, 0.9 * Math.min(1, busy / 0.07)), 1.8);
+
+  const ring = front => [[1.56, .25, -.3], [1.86, .3, .4]].forEach(([s, flat, tilt], i) => {
+    g.strokeStyle = rgb(c, 0.28 * Math.min(1.2, glow)); g.lineWidth = 0.6;
+    g.beginPath();
+    g.ellipse(0, 0, r * s, r * s * flat, tilt + 0.08 * Math.sin(t * 0.3 + i), front ? 0 : Math.PI, front ? Math.PI : TAU);
+    g.stroke();
+  });
+  const dust = front => {
+    const spin = t * 0.09, lean = 0.3;
+    for (let i = 0; i < 140; i++) {
+      const y0 = 1 - 2 * (i + 0.5) / 140, band = Math.sqrt(1 - y0 * y0), around = i * 2.399963;
+      const x0 = band * Math.cos(around), z0 = band * Math.sin(around);
+      const x = x0 * Math.cos(spin) + z0 * Math.sin(spin), z1 = z0 * Math.cos(spin) - x0 * Math.sin(spin);
+      const y = y0 * Math.cos(lean) - z1 * Math.sin(lean), z = y0 * Math.sin(lean) + z1 * Math.cos(lean);
+      if ((z >= 0) !== front) continue;
+      const reach = r * 1.3 * (1 + 1.25 * amp * heave(Math.atan2(y, x), orb.phase));
+      g.fillStyle = rgb(lit, Math.min(1, glow) * (0.2 + 0.3 * (z + 1)));
+      g.beginPath(); g.arc(x * reach, y * reach, 0.6, 0, TAU); g.fill();
+    }
+  };
+
+  ring(false); dust(false);
+  g.beginPath();
+  for (let s = 0; s < 120; s++) {
+    const a = s / 120 * TAU, e = r * (1 + amp * heave(a, orb.phase) + wave * Math.sin(Math.sin(a) * 14 - t * 9));
+    g.lineTo(e * Math.cos(a), e * Math.sin(a));
+  }
+  g.closePath();
+  const core = [2, 9, 11], fill = g.createRadialGradient(0, 0, 0, 0, 0, r * (1 + amp + wave));
+  fill.addColorStop(0, rgb(core, 1)); fill.addColorStop(0.62, rgb(core, 1));
+  fill.addColorStop(0.86, rgb(core.map((v, i) => v + (lit[i] - v) * 0.4), 1)); fill.addColorStop(1, rgb(lit, 1));
+  g.fillStyle = fill; g.fill();
+  // The bloom: the rim's own shadow, in device pixels.
+  g.shadowColor = rgb(lit, 0.9); g.shadowBlur = 9 * px / 160;
+  g.strokeStyle = rgb(lit, 0.9); g.lineWidth = 1.2; g.stroke();
+  g.shadowBlur = 0;
+  dust(true); ring(true);
+
+  if (orb.shock <= 1) {
+    const e = 1 - (1 - orb.shock) ** 3;
+    arc(r * (1 + e), 0, 1, rgb(orb.cut ? AMBER : ICE, (1 - e) * 0.7), 1.2);
+  }
+}
+
+// Reduced motion: one settled frame per state, no clock.
+function drawStill() { step(5); orb.shock = 2; paint(); }
+
+// Thirty frames a second, as the overlay: she is listening on this machine at
+// the same time. A hidden tab gets no frames at all.
+let before = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (now - before < 32) return;
+  step(Math.min(0.1, (now - before) / 1000));
+  before = now;
+  paint();
+}
+if (still) addEventListener('resize', paint); else requestAnimationFrame(frame);
+
+// --- the stream ---------------------------------------------------------
+
+const src = new EventSource('/events');
+// Every connection replays what just happened, so a reconnection starts the
+// page again rather than showing it all twice.
+src.onopen = () => { connected = true; state = 'idle'; speaking = false; reset(); showState(); showHas(); };
+src.onerror = () => { connected = false; speaking = false; showState(); };
+src.onmessage = e => event(JSON.parse(e.data));
+reset();
 </script>
 </body>
 </html>

@@ -177,7 +177,7 @@ pub const GROUPS: &[Group] = &[
     Group {
         id: ANSWERING,
         title: "Answering",
-        about: "The one stage that still needs the network.",
+        about: "Works out what to say. This can be a model on this machine too.",
     },
     Group {
         id: SPEAKING,

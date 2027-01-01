@@ -311,6 +311,11 @@ tool calls and their results, replies in full, and every turn's timings. It is
 a browser tab rather than a window, which is a deliberate trade
 ([decisions/0009](docs/decisions/0009-the-screen-is-a-served-page.md)).
 
+Her orb is on the left, larger, with what she is doing, the talk button, and
+where the last answer's time went. The conversation is beside it, a question at
+a time. A tool is one line; open it for exactly what was sent and what came
+back. One that failed says why without being opened.
+
 `POST /talk` takes the floor, or interrupts if IRA is speaking. There is a button
 on the page; binding it to a real hotkey is your OS's job, not IRA's:
 
