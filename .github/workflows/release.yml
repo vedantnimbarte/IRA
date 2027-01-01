@@ -173,7 +173,7 @@ jobs:
 
       # --- macOS ---------------------------------------------------------
       #
-      # Never run by anyone. The orb and the settings window are Windows-only,
+      # Never run by anyone. The notch and the settings window are Windows-only,
       # so what this produces is IRA with no interface of her own beyond the
       # page she serves -- and no one has confirmed even that much starts. The
       # release notes say so; see docs/decisions/0019.
@@ -245,7 +245,7 @@ jobs:
             your PC": choose **More info → Run anyway**.
 
             **Linux** — `sudo apt install ./ira_*.deb`. Needs a working ALSA
-            device. There is no orb and no settings window here: configure her
+            device. There is no notch and no settings window here: configure her
             with `ira set`, and open the screen at http://127.0.0.1:8180.
 
             **macOS** — ⚠️ **unverified.** This build has never been run by

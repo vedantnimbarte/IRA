@@ -2,7 +2,7 @@
 //! folder, or a URL -- one tool, because Windows already treats all three the
 //! same way when you type them into Run.
 //!
-//! Windows-only, like `orb` and `console`: decisions/0013 already draws that
+//! Windows-only, like `notch` and `console`: decisions/0013 already draws that
 //! line for platform affordances, and there is no installed-programs registry
 //! to read on the other builds anyway.
 //!

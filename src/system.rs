@@ -1,7 +1,7 @@
 //! The desk around IRA: what is playing and how loud, the clipboard, and the
 //! power button.
 //!
-//! Windows-only, like `launch` and `orb`. Each tool is the smallest native
+//! Windows-only, like `launch` and `notch`. Each tool is the smallest native
 //! thing that does the job: media and volume are the same key presses a
 //! keyboard's media keys send, the clipboard is PowerShell's own cmdlets, and
 //! power is `shutdown.exe` and the lock the Start menu uses.

@@ -1,6 +1,6 @@
 # 0022 — The orb is the website's
 
-**Status:** accepted
+**Status:** superseded by [0025](0025-one-notch-instead-of-an-orb-and-a-panel.md)
 **Date:** 2026-11-10
 
 ## Context

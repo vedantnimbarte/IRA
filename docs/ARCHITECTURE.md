@@ -121,8 +121,8 @@ The exhaustive transition table lives in [SPEC.md](SPEC.md).
 | `metrics.rs` | Per-turn timing, and the `turn` line | Closed |
 | `transcript.rs` | The JSONL record of what was said | Config |
 | `ui.rs` | The served page and its event stream | Closed |
-| `orb.rs` | The overlay: the website's orb, drawn on a layered window, same stream | Closed |
-| `hud.rs` | The corner widget: what she is doing, top left, during a turn | Closed |
+| `notch.rs` | The notch: what she is doing, on the edge of the screen, same stream | Closed |
+| `window.rs` | The settings window: a webview on the notch's thread | Closed |
 | `console.rs` | Closing the console a shortcut launch was given. Windows only | Closed |
 | `settings.rs` | Keys in the OS keyring, URLs and model ids in SQLite | Config |
 | `skills.rs` | `skills/*.md`: user-written instructions, loaded on demand | Config |

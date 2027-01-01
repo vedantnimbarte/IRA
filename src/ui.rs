@@ -32,8 +32,8 @@ const BACKLOG: usize = 200;
 /// network, so this is served from loopback rather than fetched from Google
 /// Fonts -- the same reasoning as the icon, just at runtime instead of build
 /// time. The settings page loads it from `/settings/archivo.ttf`, and the
-/// corner widgets in `hud.rs` draw with the same bytes. TrueType rather than
-/// WOFF2 because the widgets' text library reads TrueType and not the
+/// notch in `notch.rs` draws with the same bytes. TrueType rather than
+/// WOFF2 because the notch's text library reads TrueType and not the
 /// compressed web format, and one file beats the same face twice.
 pub(crate) const ARCHIVO_FONT: &[u8] = include_bytes!("../assets/Archivo.ttf");
 
@@ -44,11 +44,11 @@ pub enum Event {
     /// Sound is or is not leaving the speaker. Not a state: `Holding` covers
     /// thinking and speaking as one because barge-in must be armed across
     /// both, and splitting it would put that guarantee at risk to light a lamp.
-    /// This rides alongside instead, and only the orb listens to it.
+    /// This rides alongside instead, and the notch and the page listen to it.
     Speaking { on: bool },
     /// How much of the reply has been heard: audio played over audio made so
     /// far, in milliseconds, a few times a second while she has a reply open.
-    /// What the orb's arc fills with. Not kept in the backlog: it is only ever
+    /// What the notch's bar fills with. Not kept in the backlog: it is only ever
     /// about now, and at that rate it would push the transcript out of it.
     Said { played_ms: u64, voiced_ms: u64 },
     Heard { text: String },
@@ -197,7 +197,7 @@ impl Ui {
     ///
     /// `None` before `set_admin`, and `None` if the registry has been dropped
     /// -- which only happens as the process ends. Every caller treats it as
-    /// "IRA is not running to change", not as an error. The corner widget reads
+    /// "IRA is not running to change", not as an error. The notch reads
     /// it too, to count the servers that are live.
     pub(crate) fn host(&self) -> Option<Arc<crate::tool::Host>> {
         self.admin.get().and_then(|a| a.host.upgrade())
@@ -277,11 +277,11 @@ impl Ui {
         .to_string()
     }
 
-    /// The event stream, for a consumer inside this process. The orb reads
+    /// The event stream, for a consumer inside this process. The notch reads
     /// this instead of connecting to the socket the browser uses.
     ///
     /// Subscribing is deliberately *not* watching: `watchers` counts pages that
-    /// can show a transcript, and the orb shows a colour. An orb that counted
+    /// can show a transcript, and the notch shows a line or two. A notch that counted
     /// would have IRA saying she had put the detail on screen with no page open
     /// -- the lie P1 removed.
     pub fn subscribe(&self) -> broadcast::Receiver<String> {
@@ -1318,7 +1318,7 @@ async fn reply_json<W: tokio::io::AsyncWrite + Unpin>(write: &mut W, status: u16
 /// reading. It is baked into the binary (`ARCHIVO_FONT`) and served from
 /// loopback at `/settings/archivo.ttf`: IRA runs without a network, and a
 /// settings page that fetched a typeface would be the only part of her that
-/// did not. The corner widgets draw with the same file.
+/// did not. The notch draws with the same file.
 ///
 /// Served rather than built into the window, because the window is a webview
 /// and this is the thing it shows. Same origin as `POST /settings`, so the
@@ -1817,7 +1817,7 @@ let view = { pane: 'keys', server: null, skill: null };
 // answer to the question you opened settings to ask.
 const PANES = [
   { id: 'keys', label: 'AI keys',
-    // Hiding the corner widgets is not a key being set.
+    // Hiding the words in the notch is not a key being set.
     tally: () => state.fields.filter(f => f.set && f.group !== 'screen').length + ' set' },
   { id: 'servers', label: 'MCP servers',
     tally: () => state.servers.filter(s => s.enabled && s.connected).length + ' live' },
@@ -1955,7 +1955,7 @@ addEventListener('resize', () => document.querySelector('.menu:popover-open')?.h
 
 // IRA's own settings window has no title bar; this is it. Only there:
 // `window.ipc` is the window's, and the same page in a browser keeps the
-// browser's frame. The page asks; the window does the moving (orb.rs).
+// browser's frame. The page asks; the window does the moving (window.rs).
 if (window.ipc) {
   const ask = what => window.ipc.postMessage(what);
   const bar = el('header');
@@ -3091,9 +3091,8 @@ load().catch(() => {
 /// `http://127.0.0.1:8180`. Drawn in the website's design, like the settings
 /// window, and set in the same Archivo from the same loopback route.
 ///
-/// The orb is the overlay's, drawn again on a canvas: `LOOKS` and `paint` in
-/// the script are meant to read the same as `Look::target` and `paint` in
-/// `orb.rs`, and a change to one belongs in the other.
+/// The orb is the website's, drawn on a canvas. `LOOKS` in the script is meant
+/// to read the same as `TARGETS` in the website's `Orb.tsx`.
 const PAGE: &str = r##"<!doctype html>
 <html lang="en">
 <head>
@@ -3278,7 +3277,7 @@ const count = (n, what) => n + ' ' + what + (n === 1 ? '' : 's');
 
 // --- what she is doing --------------------------------------------------
 
-// The loop's state names, said the way the orb and the widgets say them.
+// The loop's state names, said the way the notch says them.
 const STATES = {
   offline:    ['Not connected', 'IRA is not running. Start her and this page connects by itself.'],
   idle:       ['Idle', 'Say “hey Jarvis”, or press Talk.'],
@@ -3426,9 +3425,8 @@ function event(m) {
 
 // --- the orb ------------------------------------------------------------
 //
-// The overlay's orb (orb.rs, `paint`), larger, on a canvas: the same state
-// table, the same geometry on a 160-unit square, the same easing. The dark
-// lens comes with it, so it reads the same on the light page.
+// The website's orb on a 160-unit square: its state table and its easing. The
+// dark lens behind it makes it read the same on the light page.
 
 const CYAN = [47, 224, 208], ICE = [159, 243, 234], AMBER = [232, 180, 85], GREY = [138, 150, 156];
 //           amp, speed, wave, glow, size, busy, accent
@@ -3549,7 +3547,7 @@ function paint() {
 // Reduced motion: one settled frame per state, no clock.
 function drawStill() { step(5); orb.shock = 2; paint(); }
 
-// Thirty frames a second, as the overlay: she is listening on this machine at
+// Thirty frames a second: she is listening on this machine at
 // the same time. A hidden tab gets no frames at all.
 let before = 0;
 function frame(now) {
@@ -3635,9 +3633,9 @@ mod tests {
 
 
 
-    /// The orb switches on `kind`, exactly as the page does.
+    /// The notch switches on `kind`, exactly as the page does.
     #[test]
-    fn speaking_serialises_with_the_kind_the_orb_switches_on() {
+    fn speaking_serialises_with_the_kind_the_notch_switches_on() {
         let json = serde_json::to_string(&Event::Speaking { on: true }).unwrap();
         assert!(json.contains(r#""kind":"speaking""#), "got {json}");
         assert!(json.contains(r#""on":true"#), "got {json}");

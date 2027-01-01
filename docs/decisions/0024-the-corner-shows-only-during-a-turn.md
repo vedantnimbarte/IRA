@@ -1,6 +1,6 @@
 # 0024 — The corner shows only during a turn
 
-**Status:** accepted
+**Status:** superseded by [0025](0025-one-notch-instead-of-an-orb-and-a-panel.md)
 **Date:** 2026-11-16
 
 ## Context
