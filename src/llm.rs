@@ -302,7 +302,7 @@ pub async fn stream(
     }
     messages.push(json!({"role": "user", "content": user}));
 
-    let tools = (!host.is_empty()).then(|| tool_defs(host, openai));
+    let mut tools = (!host.is_empty()).then(|| tool_defs(host, openai));
     let mut said = String::new();
 
     let mut memory = memory_call(host, user);
@@ -354,6 +354,17 @@ pub async fn stream(
         }
 
         let result = match outcome {
+            Ok(ToolOutcome::Answer(s)) if call.id == LOOKED_UP => {
+                // As part of the question and with no tools to choose from.
+                // As a tool's result, Qwen2.5 1.5B had the answer in front of it
+                // and said "I do not know that yet" for 6 questions in 10; this
+                // way it answered 30 of 32.
+                if let Some(last) = messages.last_mut() {
+                    *last = json!({ "role": "user", "content": format!("{s}\n\nQuestion: {user}") });
+                }
+                tools = None;
+                continue;
+            }
             Ok(ToolOutcome::Answer(s)) => s,
             Ok(ToolOutcome::Silent) => "Done.".into(),
             Ok(ToolOutcome::Started(id)) => {
@@ -376,16 +387,19 @@ pub async fn stream(
     Ok(said)
 }
 
+/// The id of a memory search IRA started herself, so its result is told apart.
+const LOOKED_UP: &str = "looked_up";
+
 /// The memory call a turn starts with: a search for a question about the user,
 /// a save for "remember that ...". None if there is no memory for it.
 ///
 /// Not left to the model: Qwen2.5 1.5B looked it up for 4 questions in 10, made
 /// up a home address for another, and once said "Understood" without saving.
-/// The result goes in as if it had asked, and a save still needs a spoken yes.
+/// A save still needs a spoken yes.
 fn memory_call(host: &Host, user: &str) -> Option<Call> {
-    let (tool, field, text) = match to_remember(user) {
-        Some(fact) => ("__remember", "body", fact),
-        None if asks_about_user(user) => ("__recall", "query", user),
+    let (id, tool, field, text) = match to_remember(user) {
+        Some(fact) => ("remember", "__remember", "body", fact),
+        None if asks_about_user(user) => (LOOKED_UP, "__recall", "query", user),
         None => return None,
     };
     // Only a tool that needs nothing else. Any other is for the model to fill in.
@@ -393,7 +407,7 @@ fn memory_call(host: &Host, user: &str) -> Option<Call> {
         .specs()
         .into_iter()
         .find(|s| s.name.ends_with(tool) && s.schema["required"] == json!([field]))?;
-    Some(Call { id: "memory".into(), name: tool.name, args: json!({ field: text }).to_string() })
+    Some(Call { id: id.into(), name: tool.name, args: json!({ field: text }).to_string() })
 }
 
 /// What the user wants kept, in their own words.

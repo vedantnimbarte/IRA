@@ -103,8 +103,12 @@ fn speculate_ms() -> u64 {
         .and_then(|v| v.parse().ok())
         .unwrap_or(SPECULATE_MS)
 }
+/// openWakeWord suggests 0.5. Its training voices score 0.99 here, but the first
+/// real speaker got 0.78 once and nothing on other tries. A false wake costs a
+/// chirp and a few seconds of listening; a missed one makes her look broken.
+const WAKE_THRESHOLD: f32 = 0.3;
 /// A wake word with no speech after it was a false trigger.
-const NO_SPEECH_TIMEOUT_MS: u64 = 3_000;
+const NO_SPEECH_TIMEOUT_MS: u64 = 5_000;
 /// How long IRA waits for a spoken yes or no before treating silence as no.
 /// Generous, because being asked a question and then cut off is worse than
 /// waiting: the alternative to patience here is doing something unasked.
@@ -520,7 +524,7 @@ async fn run(hide_console: bool) -> Result<()> {
 
     config::import_toml_once();
 
-    let mut wake = wake::WakeWord::new(&models, &wakeword, 0.5)
+    let mut wake = wake::WakeWord::new(&models, &wakeword, WAKE_THRESHOLD)
         .with_context(|| format!("load wake models from {}", models.display()))?;
     let mut vad = vad::Vad::new(&models.join("silero_vad.onnx"), 0.5).context("load silero vad")?;
     let mut tts = tts::Tts::new(&piper, &voice).context("start piper")?;

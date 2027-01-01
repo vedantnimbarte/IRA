@@ -130,6 +130,10 @@ impl WakeWord {
             self.embs.clear();
             return Ok(Some(score));
         }
+        // What the threshold is tuned from: a missed wake word leaves no other trace.
+        if score > 0.1 {
+            tracing::info!(score, "almost the wake word");
+        }
         Ok(None)
     }
 }

@@ -69,7 +69,7 @@ Events are evaluated per audio frame except where marked otherwise.
 | State | Event | → State | Actions |
 |---|---|---|---|
 | Idle | a job report is queued | Holding | Speak it; no turn is started, so no `turn` line is emitted |
-| Idle | `wake_score > 0.5`, or the talk control | Listening | Chirp; reset VAD; seed utterance with 400 ms pre-roll; clear counters |
+| Idle | `wake_score > 0.3`, or the talk control | Listening | Chirp; reset VAD; seed utterance with 400 ms pre-roll; clear counters |
 | Listening | `vad_speech` | Listening | `heard_speech = true`; `silence_ms = 0`; bump the utterance generation |
 | Listening | `vad_silence && heard_speech` | Listening | `silence_ms += 32` |
 | Listening | `silence_ms >= 200`, nothing in flight for this generation | Listening | **Start transcribing.** The turn may not be over; if it is not, the result is dropped as stale |
