@@ -181,6 +181,9 @@ fn tool_exchange(call: &Call, result: &str, openai: bool) -> (Value, Value) {
         (
             json!({
                 "role": "assistant",
+                // Optional to OpenAI, but some local servers refuse the whole
+                // request without it, and the turn ends in silence.
+                "content": null,
                 "tool_calls": [{
                     "id": call.id,
                     "type": "function",
@@ -628,6 +631,15 @@ mod tests {
 
     fn json(s: &str) -> serde_json::Value {
         serde_json::from_str(s).unwrap()
+    }
+
+    /// dlm answers 400 to an assistant message with no `content` key, so a tool
+    /// ran and its result was never spoken.
+    #[test]
+    fn a_tool_call_message_always_has_content() {
+        let call = Call { id: "1".into(), name: "recall".into(), args: "{}".into() };
+        let (assistant, _) = tool_exchange(&call, "found", true);
+        assert!(assistant.as_object().unwrap().contains_key("content"));
     }
 
     /// Real frame shapes from both wire formats. The two disagree about where
