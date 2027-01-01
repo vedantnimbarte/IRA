@@ -305,12 +305,19 @@ pub async fn stream(
     let tools = (!host.is_empty()).then(|| tool_defs(host, openai));
     let mut said = String::new();
 
+    let mut look_up = memory_lookup(host, user);
+
     for round in 0..MAX_ROUNDS {
-        let r = one_round(
-            client, &url, openai, &system, &messages, tools.as_ref(), &out, &cancel, timings,
-            round == 0,
-        )
-        .await?;
+        let r = match look_up.take() {
+            Some(call) => Round::Tool(call, String::new()),
+            None => {
+                one_round(
+                    client, &url, openai, &system, &messages, tools.as_ref(), &out, &cancel,
+                    timings, round == 0,
+                )
+                .await?
+            }
+        };
 
         let (call, before) = match r {
             Round::Text(text) => {
@@ -367,6 +374,41 @@ pub async fn stream(
 
     tracing::warn!(MAX_ROUNDS, "tool rounds exhausted");
     Ok(said)
+}
+
+/// The memory search a question about the user starts with, if there is a memory.
+///
+/// Not left to the model: Qwen2.5 1.5B looked it up for 4 questions in 10, and
+/// made up a home address for another. The result goes in as if it had asked.
+fn memory_lookup(host: &Host, user: &str) -> Option<Call> {
+    if !asks_about_user(user) {
+        return None;
+    }
+    let tool = host.specs().into_iter().find(|s| s.name.ends_with("__recall") && !s.mutates)?;
+    Some(Call { id: "memory".into(), name: tool.name, args: json!({ "query": user }).to_string() })
+}
+
+/// Whether this is a question about the person asking it.
+///
+/// ponytail: English word lists. A wrong yes costs a few seconds, a wrong no
+/// leaves it to the model as before. Add words when a real question is missed.
+fn asks_about_user(text: &str) -> bool {
+    const ASKS: &[&str] = &[
+        "what", "whats", "when", "whens", "where", "wheres", "who", "whos", "which", "why", "how",
+        "do", "did", "does", "am", "is", "are", "have", "has",
+    ];
+    const USER: &[&str] = &["i", "im", "ive", "me", "my", "mine", "we", "our"];
+    // These have tools of their own, and memory would answer in their place.
+    const ELSEWHERE: &[&str] =
+        &["reminder", "reminders", "timer", "timers", "clipboard", "copy", "copied", "running"];
+
+    let text = text.to_lowercase().replace(['\'', '\u{2019}'], "");
+    let words: Vec<&str> =
+        text.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
+    text.trim_end().ends_with('?')
+        && words.first().is_some_and(|w| ASKS.contains(w))
+        && words.iter().any(|w| USER.contains(w))
+        && !words.iter().any(|w| ELSEWHERE.contains(w))
 }
 
 /// The outcome of one request: either the model answered, or it wants a tool.
@@ -631,6 +673,24 @@ mod tests {
 
     fn json(s: &str) -> serde_json::Value {
         serde_json::from_str(s).unwrap()
+    }
+
+    #[test]
+    fn only_questions_about_the_user_go_to_memory_first() {
+        for yes in ["What is my favourite tea?", "When did I connect you to Kortex?", "Where's my car?"] {
+            assert!(asks_about_user(yes), "{yes}");
+        }
+        for no in [
+            "What is the capital of Japan?",
+            "How are you today?",
+            "Remember that my favourite tea is masala chai.",
+            "Open my browser.",
+            "Can you open my browser?",
+            "What reminders do I have?",
+            "What did I copy?",
+        ] {
+            assert!(!asks_about_user(no), "{no}");
+        }
     }
 
     /// dlm answers 400 to an assistant message with no `content` key, so a tool
