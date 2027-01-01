@@ -104,9 +104,9 @@ fn speculate_ms() -> u64 {
         .unwrap_or(SPECULATE_MS)
 }
 /// openWakeWord suggests 0.5. Its training voices score 0.99 here, but the first
-/// real speaker got 0.78 once and nothing on other tries. A false wake costs a
+/// real speaker got 0.78, 0.35, 0.37 and a miss at 0.21. A false wake costs a
 /// chirp and a few seconds of listening; a missed one makes her look broken.
-const WAKE_THRESHOLD: f32 = 0.3;
+const WAKE_THRESHOLD: f32 = 0.15;
 /// A wake word with no speech after it was a false trigger.
 const NO_SPEECH_TIMEOUT_MS: u64 = 5_000;
 /// How long IRA waits for a spoken yes or no before treating silence as no.

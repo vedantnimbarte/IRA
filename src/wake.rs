@@ -142,7 +142,7 @@ impl WakeWord {
             return Ok(Some(score));
         }
         // What the threshold is tuned from: a missed wake word leaves no other trace.
-        if score > 0.1 {
+        if score > 0.05 {
             tracing::info!(score, "almost the wake word");
         }
         Ok(None)
